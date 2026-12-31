@@ -8,6 +8,7 @@ type Props = {
   tenancies: RecordRow[];
   viewings: RecordRow[];
   userId: string;
+  reviewCount: number;
   navigate: (page: string) => void;
   addProperty: () => void;
   addTenancy: () => void;
@@ -22,7 +23,7 @@ function Tile({title,value,detail,onClick}: {title:string;value:string|number;de
   return onClick ? <button className="dashboard-tile dashboard-tile-action" onClick={onClick}>{content}<span className="dashboard-tile-arrow" aria-hidden="true">→</span></button> : <div className="dashboard-tile">{content}</div>;
 }
 
-export default function RoleDashboard({role,properties,tenancies,viewings,userId,navigate,addProperty,addTenancy,addViewing}:Props){
+export default function RoleDashboard({reviewCount,role,properties,tenancies,viewings,userId,navigate,addProperty,addTenancy,addViewing}:Props){
   // Phases come from the server, which works them out in Malaysia time.
   const inPhase = (...phases:string[]) => tenancies.filter(t=>phases.includes(text(t.phase)));
   const active = inPhase('active'), ending = inPhase('ending','term_ended'), living = [...active,...inPhase('ending')];
@@ -46,7 +47,7 @@ export default function RoleDashboard({role,properties,tenancies,viewings,userId
       <Tile title="Scheduled rent" value={scheduledRent?money(scheduledRent):'—'} detail="Monthly total for current tenancies; payments are not recorded"/>
       <Tile title="Pending confirmations" value={awaiting.length} detail="Invitations awaiting a tenant" onClick={()=>navigate('Tenancies')}/>
       <Tile title="Maintenance issues" value="—" detail="No maintenance records are available"/>
-      <Tile title="Reviews" value="—" detail="Reviews are not available yet"/>
+      <Tile title="Reviews about you" value={reviewCount} detail="Published, from completed rentals only" onClick={()=>navigate('Reviews')}/>
     </div>
     {!properties.length&&<button className="primary" onClick={addProperty}>Register your first property</button>}
     {properties.length>0&&!tenancies.length&&<button className="primary" onClick={addTenancy}>Create a tenancy</button>}
@@ -60,6 +61,7 @@ export default function RoleDashboard({role,properties,tenancies,viewings,userId
       <Tile title="Payments" value="—" detail="No payment record is available"/>
       <Tile title="Maintenance" value="—" detail="No maintenance record is available"/>
       <Tile title="Agreements" value={shared.length} detail="Confirmed tenancies with private documents" onClick={()=>navigate('Agreements')}/>
+      <Tile title="Reviews about you" value={reviewCount} detail="Published, from completed rentals only" onClick={()=>navigate('Reviews')}/>
       <Tile title="Completed rentals" value={inPhase('completed').length} detail="Confirmed as finished by both people" onClick={()=>navigate('Tenancies')}/>
       <Tile title="Rental Trust Passport" value="—" detail="No rental history has been shared"/>
     </div>
@@ -73,6 +75,7 @@ export default function RoleDashboard({role,properties,tenancies,viewings,userId
       <Tile title="Upcoming viewings" value="—" detail="No scheduled viewing records are available"/>
       <Tile title="Pending confirmations" value={awaitingViewing.length} detail="Viewing records awaiting a tenant" onClick={()=>navigate('Viewings')}/>
       <Tile title="Viewing history" value={ownViewings.length} detail="Visits you have recorded" onClick={()=>navigate('Viewings')}/>
+      <Tile title="Reviews about you" value={reviewCount} detail="Published, from completed rentals only" onClick={()=>navigate('Reviews')}/>
       <Tile title="Follow-up tasks" value={awaitingViewing.length} detail="Viewing responses to check" onClick={()=>navigate('Viewings')}/>
     </div>
   </section>;
