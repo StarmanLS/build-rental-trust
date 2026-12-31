@@ -3,21 +3,21 @@ import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {ACCEPT_DAYS,ANSWER_DAYS,CLAIM_DAYS,caseTopics,depositAmount,interestShares,plans,type Plan} from '../server/money-rules';
 import Icon from './ui-icon';
 type Api=(path:string,body?:unknown)=>Promise<any>;
-type Props={tenancies:any[],tid:string,setTid:(id:string)=>void,api:Api,onChange:()=>void};
-const rm=(minor:number)=>new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR'}).format(minor/100);
-const day=(s:string)=>new Date(s.length===10?s+'T00:00:00Z':s).toLocaleDateString('en-MY',{timeZone:s.length===10?'UTC':'Asia/Kuala_Lumpur',day:'numeric',month:'short',year:'numeric'});
+export type Props={tenancies:any[],tid:string,setTid:(id:string)=>void,api:Api,onChange:()=>void};
+export const rm=(minor:number)=>new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR'}).format(minor/100);
+export const day=(s:string)=>new Date(s.length===10?s+'T00:00:00Z':s).toLocaleDateString('en-MY',{timeZone:s.length===10?'UTC':'Asia/Kuala_Lumpur',day:'numeric',month:'short',year:'numeric'});
 const clock=(s:string)=>new Date(s).toLocaleString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
 const text=(e:unknown)=>e instanceof Error?e.message:'Please try again';
 export const sharedTenancies=(rows:any[])=>rows.filter(t=>['mutually_confirmed','ending','completed'].includes(t.status)||t.shared);
 
 /** Phone photos are often larger than the 2 MB limit, so the browser makes them smaller first. */
-async function toPicture(file:Blob){
+export async function toPicture(file:Blob){
  let out=file;
  try{const b=await createImageBitmap(file),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d')!;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);out=await new Promise<Blob>((ok,no)=>c.toBlob(x=>x?ok(x):no(Error()),'image/jpeg',.9))}catch{throw new Error('This file could not be opened. Use a JPG or PNG picture, or a screenshot of the slip.')}
  return await new Promise<string>((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('This file could not be read'));r.readAsDataURL(out)});
 }
 /** Loads one page of records and keeps errors and notices in one place. */
-function useRecords(path:string|null,api:Api,onChange:()=>void){
+export function useRecords(path:string|null,api:Api,onChange:()=>void){
  const [data,setData]=useState<any>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),turn=useRef(0);
  async function load(quiet=false){if(!path)return;const n=++turn.current;try{const d=await api(path);if(n===turn.current){setData(d);if(!quiet)setError('')}}catch(e){if(n===turn.current&&!quiet)setError(text(e))}}
  useEffect(()=>{setData(null);setError('');setNotice('');load();return()=>{turn.current++}},[path]);
@@ -29,8 +29,10 @@ function useRecords(path:string|null,api:Api,onChange:()=>void){
 function Picker({tenancies,tid,setTid}:{tenancies:any[],tid:string,setTid:(id:string)=>void}){
  return tenancies.length>1?<label className="tenancy-pick">Tenancy<select value={tid} onChange={e=>setTid(e.target.value)}>{tenancies.map(t=><option key={t.id} value={t.id}>{t.label}{t.status==='completed'?' (completed)':t.status==='cancelled'?' (cancelled)':''}</option>)}</select></label>:<p className="muted">{tenancies[0]?.label}</p>;
 }
-const NoTenancy=({what}:{what:string})=><div className="empty-state"><Icon name="file"/><h3>No confirmed tenancy yet.</h3><p>{what} starts once both people confirm a tenancy.</p></div>;
-function usePicked({tenancies,tid,setTid}:Pick<Props,'tenancies'|'tid'|'setTid'>){const rows=sharedTenancies(tenancies),id=rows.some(t=>t.id===tid)?tid:(rows.find(t=>t.status!=='completed'&&t.status!=='cancelled')||rows[0])?.id||'';return {rows,id,pick:<Picker tenancies={rows} tid={id} setTid={setTid}/>}}
+export const NoTenancy=({what}:{what:string})=><div className="empty-state"><Icon name="file"/><h3>No confirmed tenancy yet.</h3><p>{what} starts once both people confirm a tenancy.</p></div>;
+/** The chosen tenancy, or the first active one. */
+export const sharedPick=(all:any[],tid:string):string=>{const rows=sharedTenancies(all);return rows.some(t=>t.id===tid)?tid:(rows.find(t=>t.status!=='completed'&&t.status!=='cancelled')||rows[0])?.id||''};
+export function usePicked({tenancies,tid,setTid}:Pick<Props,'tenancies'|'tid'|'setTid'>){const rows=sharedTenancies(tenancies),id=sharedPick(tenancies,tid);return {rows,id,pick:<Picker tenancies={rows} tid={id} setTid={setTid}/>}}
 
 const stateName:Record<string,string>={done:'Done',now:'Now',later:'Later',skipped:'Not used'};
 export function JourneyPanel(p:Props&{navigate:(page:string)=>void}){
