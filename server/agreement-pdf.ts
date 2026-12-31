@@ -4,7 +4,7 @@ export type Signed={side:string,name:string,at:string};
 /** The built-in PDF letters cover English and Malay. Other writing is refused before an agreement is saved, never replaced with a guess. */
 const allowed=/^[\x20-\x7e\u00a0-\u00ff\u2013\u2014\u2018\u2019\u201c\u201d\u2022\u2026\n]*$/;
 export const canPrint=(s:string)=>allowed.test(s);
-function wrap(text:string,font:PDFFont,size:number,width:number){
+export function wrap(text:string,font:PDFFont,size:number,width:number){
  const lines:string[]=[];let line='';
  for(let word of text.split(/\s+/)){
   while(font.widthOfTextAtSize(word,size)>width){let n=word.length;while(font.widthOfTextAtSize(word.slice(0,n),size)>width)n--;if(line){lines.push(line);line=''}lines.push(word.slice(0,n));word=word.slice(n)}
