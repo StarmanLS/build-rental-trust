@@ -39,4 +39,17 @@ Screenshots at 1280 and 390 pixels, and two sample agreements, are in `docs/evid
 
 ## Still needed
 
-A lawyer's review, and an AI key.
+- A lawyer’s review of the wording, and an AI key.
+- The AI pictures use a stand-in on our own machine with a fixed reply. No real AI has answered yet.
+- There is no page for browsing homes, so homes cannot be saved as favourites yet.
+
+## Checks
+
+All run on our own machine, not on GitHub, at the owner's request.
+
+| Check | Result |
+|---|---|
+| Automated tests | 221 of 221 |
+| Typecheck and build | Passed |
+| PostgreSQL check | Passed |
+| Stage 2 to 7, 9, 10 and 13 browser journeys, and the full run, at 1280px and 390px | Passed |
