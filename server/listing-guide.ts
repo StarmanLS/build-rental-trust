@@ -47,3 +47,5 @@ export function listingSteps(p:any,today:string):{steps:Step[],done:number,ready
  return {steps,done:steps.filter(x=>x.done).length,ready:steps.every(x=>x.done||!x.needed)};
 }
 export const reportReasons:Record<string,string>={not_theirs:'The person may not have the right to rent it out',wrong_photos:'The photos are not of this place',wrong_details:'The price or details are wrong',already_rented:'It is already rented',asked_for_money:'I was asked for money before a viewing',unfair_words:'The words shut out a group of people'};
+/** 14:30 becomes 2:30 pm. */
+export const clock12=(t:string)=>{const h=Number(t.slice(0,2));return `${h%12||12}:${t.slice(3)} ${h<12?'am':'pm'}`};

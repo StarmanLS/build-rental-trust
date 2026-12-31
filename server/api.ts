@@ -19,6 +19,7 @@ import {loadAssistant} from './ai/claude';
 import {DepositService} from './deposits';
 import {AgreementService} from './agreements';
 import {HomeSearchService} from './homes';
+import {VisitService} from './visits';
 import {FavouriteService,favouriteId} from './favourites';
 import {AgreementChangeService} from './agreement-changes';
 import {RenewalService} from './renewals';
@@ -41,7 +42,7 @@ export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<
  const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),exports=new ExportService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
- const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg,malaysiaToday,assistant.advise),favourites=new FavouriteService(pg),homes=new HomeSearchService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
+ const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg,malaysiaToday,assistant.advise),favourites=new FavouriteService(pg),homes=new HomeSearchService(pg),visits=new VisitService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
  const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
 server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(req.path.startsWith('/api/')||req.path.startsWith('/passport'))res.setHeader('X-Robots-Tag','noindex, nofollow');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
@@ -175,6 +176,17 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(req.path==='/properties'&&req.method==='POST')return res.status(201).json(await service.createProperty(user.id,req.body));
  if(req.path==='/listings'&&req.method==='GET')return res.json({homes:await homes.list(user.id),gone:await homes.gone(user.id)});
  if(req.path==='/listing-reports'&&req.method==='GET')return res.json(await homes.queue(user.id));
+ if(req.path==='/visits'&&req.method==='GET')return res.json(await visits.all(user.id));
+ const vm=req.path.match(/^\/(listings|properties|visits|visit-times)\/([^/]+)\/(visit|visit-times|answer|cancel|outcome|remove)$/);
+ if(vm){const call=`${req.method} ${vm[1]} ${vm[3]}`,vid=vm[2];
+  if(call==='GET listings visit-times')return res.json(await visits.open(user.id,vid));
+  if(call==='POST listings visit')return res.status(201).json(await visits.ask(user.id,vid,req.body));
+  if(call==='POST properties visit-times')return res.status(201).json(await visits.addTimes(user.id,vid,req.body));
+  if(call==='POST visit-times remove')return res.json(await visits.removeTime(user.id,vid));
+  if(call==='POST visits answer')return res.json(await visits.answer(user.id,vid,req.body));
+  if(call==='POST visits cancel')return res.json(await visits.cancel(user.id,vid,req.body));
+  if(call==='POST visits outcome')return res.json(await visits.outcome(user.id,vid,req.body));
+ }
  const lm=req.path.match(/^\/(listings|listing-reports)\/([^/]+)(?:\/(save|report|decision))?$/);
  if(lm){const call=[req.method,lm[1],lm[3]].filter(Boolean).join(' ');
   if(call==='GET listings')return res.json(await homes.one(user.id,lm[2]));
