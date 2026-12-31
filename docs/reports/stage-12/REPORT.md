@@ -15,7 +15,11 @@ Only the two people of the tenancy can download these.
 
 ## Checks
 
-All run on our own machine: 206 of 206 tests, typecheck, build, the PostgreSQL check, and the full run at 1280px and 390px. The stage 2 to 7, 9 and 10 journeys are still being rerun, so this is not ready to merge. The rent record and message copy were also looked at by eye.
+All run on our own machine: 206 of 206 tests, typecheck, build, the PostgreSQL check, and the full run at 1280px and 390px. So were the stage 2 to 7, 9 and 10 journeys at both sizes. The rent record and message copy were also looked at by eye.
+
+## Found and fixed
+
+The last full run failed. Changing tabs twice within half a second skipped the second reload, so a new tenancy stayed hidden until the next tab change. The page now reloads as soon as the half second is over. The full run has a check that failed on the old code at both sizes and passes now.
 
 ## Limits
 
