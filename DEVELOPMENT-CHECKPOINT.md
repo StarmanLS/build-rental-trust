@@ -1,13 +1,13 @@
-# BUILD RENTAL TRUST — Stage 4 checkpoint
+# BUILD RENTAL TRUST — Stage 5 checkpoint
 
-31 December 2026. Branch `stage-4-chat-payments-deposit`, from `main` at `428386b`. Migration 012 is additive; migrations 001 to 011 are unchanged.
+31 December 2026. Branch `stage-5-agreement-signing-stamping`, from `main` at `15b5f4e`. Migration 013 is additive; migrations 001 to 012 are unchanged.
 
-**State:** monthly rent with slip reading, a WhatsApp practice chat, chat between the two people, cases with a suggested outcome, a held deposit with four interest shares, and area reviews.
+**State:** the agreement is written in the app, signed by both people and stamped through MyTax by hand or a practice agent.
 
-**Unchanged:** sign-in uses the local test provider, PDFs stay quarantined, publication still needs a confirmed Google place. No real money, WhatsApp messages or live AI.
+**Unchanged:** sign-in uses the local test provider, uploaded PDFs stay quarantined, publication still needs a confirmed Google place. No real money, WhatsApp messages, stamping or live AI.
 
-**Verified:** 155 of 155 tests, typecheck, build, PostgreSQL check including simultaneous payments and payouts, and browser journeys at 1280px and 390px. See `docs/reports/stage-4/REPORT.md`.
+**Verified:** 167 of 167 tests, typecheck, build, PostgreSQL check, and browser journeys at 1280px and 390px. See `docs/reports/stage-5/REPORT.md`.
 
 **Run:** `npm run demo`, then [http://localhost:5199/](http://localhost:5199/).
 
-**Next:** tenancy agreement, signing and stamping.
+**Next:** see `NEXT-STEPS.md`.

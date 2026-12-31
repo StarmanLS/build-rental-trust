@@ -97,9 +97,9 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-04-011 | Register a property. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-012 | Verify ownership or authority. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-013 | Establish a verified rental relationship. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-04-014 | Prepare a tenancy agreement. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-04-015 | Sign the agreement. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-04-016 | Complete applicable stamping. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-04-014 | Prepare a tenancy agreement. | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Written from the confirmed tenancy; wording not legally reviewed; local synthetic data only |
+| MB-04-015 | Sign the agreement. | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Typed name by both signed-in people; same exact words; local synthetic data only |
+| MB-04-016 | Complete applicable stamping. | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Prepared MyTax answers; practice agent only; local synthetic data only |
 | MB-04-017 | Perform property handover. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-018 | Track rent payments. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Monthly schedule, slips and landlord confirmation; local synthetic data only |
 | MB-04-019 | Manage maintenance. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -187,7 +187,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-10-002 | Landlord | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-10-003 | Tenant | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-10-004 | Agent, where applicable | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-005 | Agreement | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-10-005 | Agreement | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Versions, signatures and PDF; local synthetic data only |
 | MB-10-006 | Rental period | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-10-007 | Draft | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Creator edits or cancels a draft; version increases; local synthetic data only |
 | MB-10-008 | Invitation sent | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Existing invitation, now revoked by cancelling and refused after a change of terms; local synthetic data only |
@@ -253,7 +253,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-12-015 | Sharing history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-12-016 | Consent records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13 | Full section contract, including all prose constraints; see source lines 569–614 | PARTIAL | PARTIAL | ../../rental-trust-app/docs/evidence/CHECKPOINT-2026-11-10.md; Local synthetic evidence versions/pairing only. Signing, scanning, official stamping review and production storage are not implemented. |
-| MB-13-001 | Agreement templates | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-13-001 | Agreement templates | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; One plain-English template with choices; local synthetic data only |
 | MB-13-002 | Property details | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-003 | Landlord details | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-004 | Tenant details | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -274,9 +274,9 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-13-019 | Approval workflow | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-020 | Electronic signing | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-021 | Signed document storage | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-13-022 | Agreement status | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-13-022 | Agreement status | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Offered, signed or replaced; local synthetic data only |
 | MB-14 | Full section contract, including all prose constraints; see source lines 615–644 | PARTIAL | PARTIAL | ../../rental-trust-app/docs/evidence/CHECKPOINT-2026-11-10.md; Local synthetic evidence versions/pairing only. Signing, scanning, official stamping review and production storage are not implemented. |
-| MB-14-001 | Agreement readiness checks | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-14-001 | Agreement readiness checks | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Both signatures needed before stamping; local synthetic data only |
 | MB-14-002 | Required information checks | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-14-003 | Duty estimation where supported | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-14-004 | Submission preparation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -284,7 +284,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-14-006 | Payment status | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; State for each month; local synthetic data only |
 | MB-14-007 | Official reference numbers | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-14-008 | Official certificate storage | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-14-009 | Stamping history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-14-009 | Stamping history | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; One stamping record for each signed agreement; local synthetic data only |
 | MB-15 | Full section contract, including all prose constraints; see source lines 645–695 | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-15-001 | Entrance | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-15-002 | Unit number | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -399,7 +399,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-20-009 | Handover condition | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-010 | Reviews | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-011 | Tenancy agreement | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-20-012 | Agreement versions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-20-012 | Agreement versions | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Each version kept; local synthetic data only |
 | MB-20-013 | Handover records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-014 | Payment records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-015 | Maintenance history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -525,11 +525,11 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-26-008 | Agent authorization | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-009 | Tenancies | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-010 | Tenancy participants | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-26-011 | Agreements | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-26-012 | Agreement versions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-26-011 | Agreements | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; agreements table; local synthetic data only |
+| MB-26-012 | Agreement versions | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; agreements table; local synthetic data only |
 | MB-26-013 | Signatures | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-26-014 | Stamping requests | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-26-015 | Stamping certificates | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-26-014 | Stamping requests | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; stampings table; local synthetic data only |
+| MB-26-015 | Stamping certificates | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Picture, number and comparison; local synthetic data only |
 | MB-26-016 | Handovers | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-017 | Handover items | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-018 | Handover evidence | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
