@@ -3,7 +3,8 @@ import {Pool} from 'pg';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
 import {openPostgres} from '../server/db';
-import {RentalService} from '../server/domain';
+import {DomainError,RentalService} from '../server/domain';
+import {ContactEmailService} from '../server/identity-accounts';
 const url=process.env.RENTAL_TEST_DATABASE_URL;
 if(!url)throw new Error('Set RENTAL_TEST_DATABASE_URL to a dedicated test database. No connection attempted.');
 const schema='rental_test_'+randomBytes(8).toString('hex');
@@ -21,9 +22,22 @@ try{
  await s.respond({id:'t',email:'pg-tenant@example.invalid',emailVerified:true},i.id,{token:new URL(link).hash.slice(1),decision:'accept'});
  assert.equal((await s.dashboard({id:'m',email:'pg-manager@example.invalid'})).roles.length,2);
  assert.equal((await s.dashboard({id:'t',email:'pg-tenant@example.invalid'})).tenancies[0].status,'mutually_confirmed');
+ // Two people confirm the same contact email at the same moment: exactly one succeeds.
+ const contact=new ContactEmailService(db.pg,'http://localhost:5199');
+ for(let round=0;round<10;round++){
+  const email=`race-${round}@example.invalid`,people=[`a${round}`,`b${round}`],links:{id:string|null,token:string}[]=[];
+  for(const id of people){
+   await db.pg.query('INSERT INTO auth_user(id,name,email,created_at,updated_at) VALUES($1,$1,$2,now(),now())',[id,id+'@contact-pending.invalid']);
+   await contact.request({id,emailVerified:false},{email});
+   const u=new URL((await db.pg.query('SELECT link FROM mail WHERE recipient=$1 ORDER BY created_at DESC LIMIT 1',[email])).rows[0].link);links.push({id:u.searchParams.get('confirm-email'),token:u.hash.slice(1)});
+  }
+  const results=await Promise.allSettled(people.map((id,i)=>contact.confirm({id},links[i])));
+  assert.equal(results.filter(r=>r.status==='fulfilled').length,1);
+  const lost=results.find(r=>r.status==='rejected') as PromiseRejectedResult;assert.ok(lost.reason instanceof DomainError&&lost.reason.status===409,String(lost.reason));
+ }
  await db.pg.close();db=undefined;
  db=await openPostgres(scoped.toString());assert.equal((await db.pg.query('SELECT * FROM tenancies')).rows.length,1);
- console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance and reconnection passed.');
+ console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation and reconnection passed.');
 }finally{
  if(db)await db.pg.close();
  // Only the randomized schema created above is removed; never the supplied database or pre-existing schemas.

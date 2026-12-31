@@ -1,15 +1,16 @@
 import {strict as assert} from 'node:assert';
 import {mkdir} from 'node:fs/promises';
 import {randomBytes} from 'node:crypto';
-import {join} from 'node:path';
+import {join,resolve} from 'node:path';
 import {chromium,type Page} from 'playwright';
 import sharp from 'sharp';
+import {launchOptions,openLandlord,testSignIn} from './browser-sign-in';
 
 // Runs only against the local synthetic preview; it never handles real records.
 const origin='http://localhost:5199';
-const out=join(process.cwd(),'docs/evidence/0009');
+const out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/0009');
 await mkdir(out,{recursive:true});
-const browser=await chromium.launch({headless:true,executablePath:process.env.CHROME_EXECUTABLE||'/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'});
+const browser=await chromium.launch(launchOptions);
 const context=await browser.newContext({viewport:{width:1280,height:900},baseURL:origin});
 const page=await context.newPage();
 const consoleErrors:string[]=[];
@@ -19,9 +20,8 @@ page.on('console',message=>{if(message.type()==='error'&&!message.text().include
 page.on('response',response=>{if(response.status()>=500)failedRequests.push(`${response.status()} ${response.url()}`)});
 
 async function landlord(){
- await page.goto(origin);
- await page.getByRole('button',{name:'Landlord',exact:true}).click();
- await page.getByRole('button',{name:/I’m a landlord/}).click();
+ await testSignIn(page,origin,'Aina');
+ await openLandlord(page);
  await page.getByRole('heading',{name:/Hi, Aina/}).waitFor();
 }
 async function openProperty(){
@@ -31,10 +31,8 @@ async function openProperty(){
 }
 async function signOut(){await page.getByRole('button',{name:'Sign out'}).click();await page.getByRole('heading',{name:'Welcome to Rental Trust'}).waitFor()}
 async function reviewer(){
- await page.getByRole('textbox',{name:'Email address'}).fill('reviewer@example.invalid');
- await page.getByLabel('Password').fill('LocalRental!2026');
- await page.getByRole('button',{name:'Log in'}).click();
- await page.getByRole('button',{name:/I’m a landlord/}).click();
+ await testSignIn(page,origin,'Review Officer');
+ await openLandlord(page);
  await page.getByRole('button',{name:'Reviews',exact:true}).click();
  await page.getByRole('heading',{name:'Property claims for review'}).waitFor();
 }
