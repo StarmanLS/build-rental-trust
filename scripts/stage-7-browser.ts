@@ -12,7 +12,7 @@ import {roomPhoto} from './example-room';
 import {launchOptions,openLandlord,testSignIn} from './browser-sign-in';
 if(!process.env.DATABASE_URL)throw new Error('Set DATABASE_URL to the disposable database the preview is using.');
 const origin='http://localhost:5199',out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/stage-7');await mkdir(out,{recursive:true});
-const width=Number(process.env.WIDTH||1280),tail=String(Date.now()).slice(-5),today=malaysiaToday(),label=`Rumah Gambar ${width} ${tail}`;
+const width=Number(process.env.WIDTH||1280),tail=String(Date.now()).slice(-5),today=malaysiaToday(),label=`UNA Residence ${width} ${tail}`;
 const db=await openPostgres(process.env.DATABASE_URL),svc=new RentalService(db.pg,origin),who=async(email:string)=>(await db.pg.query('SELECT id,email FROM auth_user WHERE email=$1',[email])).rows[0];
 const aina=await who('manager@example.invalid'),daniel={...await who('tenant@example.invalid'),emailVerified:true};
 const browser=await chromium.launch(launchOptions),people:Record<string,Page>={},problems:string[]=[];
@@ -34,7 +34,7 @@ async function fill(page:Page,damaged?:string){
  }
 }
 try{
- const start=addDays(addMonths(today,-12),1),p=await svc.createProperty(aina.id,{label,address:`${width} Jalan Contoh, Kuala Lumpur`,kind:'Apartment',role:'owner'}),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:start,endDate:today,rent:900}),v=await svc.invite(aina.id,t.id,{email:daniel.email});await svc.respond(daniel,v.id,{token:new URL(v.link).hash.slice(1),decision:'accept'});
+ const start=addDays(addMonths(today,-12),1),p=await svc.createProperty(aina.id,{label,address:`${width} Jalan Ampang, Kuala Lumpur`,kind:'Apartment',role:'owner'}),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:start,endDate:today,rent:900}),v=await svc.invite(aina.id,t.id,{email:daniel.email});await svc.respond(daniel,v.id,{token:new URL(v.link).hash.slice(1),decision:'accept'});
  const [L,T]=await Promise.all([open('Aina',true),open('Daniel',false)]);
  // Move-in: the landlord answers a few questions, photographs each place and sends it.
  await go(L);await L.getByText('Start before the keys are handed over.').waitFor();await shot(L,'start');await click(L,'Make the list');await L.getByLabel('Type').selectOption('room');await L.getByLabel('Bathrooms').selectOption('1');await shot(L,'about-the-home');await click(L,'Make the list');await L.getByText('0 of 11 done').waitFor();
@@ -52,7 +52,7 @@ try{
  const [file]=await Promise.all([L.waitForEvent('download'),L.locator('.record-card').first().getByRole('link',{name:'Download PDF'}).click()]);assert.equal(file.suggestedFilename(),'move-out-record-v1.pdf');await file.saveAs(join(process.env.FAILURE_DIR||out,`record-${width}.pdf`));
  // The demo account: photos to check for the new home, and a damage case with both pictures.
  const mei=await open('Mei',false);await mei.getByRole('button',{name:/Check the move-in record/}).first().click();await mei.getByRole('button',{name:'Accept everything'}).waitFor();await openAll(mei,'.record-card');await shot(mei,'demo-new-home');
- const nav=mei.getByRole('navigation',{name:'Workspace navigation'});await nav.getByRole('button',{name:'Chat',exact:true}).click();await mei.locator('.tenancy-pick select').selectOption({label:'Garden View 3-5 (completed)'});await mei.locator('.photo-pair').first().waitFor();await mei.locator('.case-files img').first().waitFor();await shot(mei,'demo-case-photos');
+ const nav=mei.getByRole('navigation',{name:'Workspace navigation'});await nav.getByRole('button',{name:'Chat',exact:true}).click();await mei.locator('.tenancy-pick select').selectOption({label:'Residensi Far East 3-5 (completed)'});await mei.locator('.photo-pair').first().waitFor();await mei.locator('.case-files img').first().waitFor();await shot(mei,'demo-case-photos');
  assert.deepEqual(problems,[]);console.log(`Stage 7 screens passed at ${width}px with ${n} screenshots.`);
 }catch(e){for(const [name,page] of Object.entries(people))await page.screenshot({path:join(process.env.FAILURE_DIR||out,`failure-${width}-${name}.png`),fullPage:true}).catch(()=>{});await writeFile(join(process.env.FAILURE_DIR||out,`failure-${width}.txt`),String(e)+'\n'+problems.join('\n'));console.error(problems);throw e}
 finally{await browser.close();await db.pg.close()}

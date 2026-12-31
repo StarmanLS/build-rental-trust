@@ -1,6 +1,7 @@
 'use client';
 import {useEffect,useRef,useState,type FormEvent,type ReactNode} from 'react';
 import {ACCEPT_DAYS,ANSWER_DAYS,CLAIM_DAYS,caseTopics,depositAmount,interestShares,plans,type Plan} from '../server/money-rules';
+import {AiGlow} from './ai-glow';
 import Icon from './ui-icon';
 type Api=(path:string,body?:unknown)=>Promise<any>;
 export type Props={tenancies:any[],tid:string,setTid:(id:string)=>void,api:Api,onChange:()=>void};
@@ -94,7 +95,7 @@ function WhatsApp({tid,link,simulator,api,refresh}:{tid:string,link:any,simulato
 
 const caseState=(c:any)=>c.status==='closed'?['Closed','neutral']:c.status==='person'?['With a reviewer','amber']:c.status==='finding'?['Suggested outcome','green']:[c.mine?'Waiting for their answer':'Needs your answer','amber'];
 const strengths:Record<string,string>={strong:'The records are clear',some:'The records help, but leave some doubt',none:'The records do not show enough'};
-function FindingView({f,claimed}:{f:any,claimed:number}){return <div className="finding"><strong className="finding-amount">{rm(f.amount)}</strong><p>of {rm(claimed)} claimed. {strengths[f.strength]}.</p>{f.plain&&<p>{f.plain}<small> Written by AI from the reasons below.</small></p>}<ul>{f.reasons.map((x:string)=><li key={x}>{x}</li>)}</ul>{f.missing.length>0&&<><strong>What could change this</strong><ul>{f.missing.map((x:string)=><li key={x}>{x}</li>)}</ul></>}</div>}
+function FindingView({f,claimed}:{f:any,claimed:number}){return <div className="finding"><strong className="finding-amount">{rm(f.amount)}</strong><p>of {rm(claimed)} claimed. {strengths[f.strength]}.</p>{f.plain&&<AiGlow label="Explained by AI"><p>{f.plain}</p><small>Written from the reasons below.</small></AiGlow>}<ul>{f.reasons.map((x:string)=><li key={x}>{x}</li>)}</ul>{f.missing.length>0&&<><strong>What could change this</strong><ul>{f.missing.map((x:string)=><li key={x}>{x}</li>)}</ul></>}</div>}
 function CaseFiles({id,count,api}:{id:string,count:number,api:Api}){
  const [rows,setRows]=useState<any[]>([]);useEffect(()=>{if(count)api(`/judge-cases/${id}/files`).then(setRows,()=>setRows([]))},[id,count]);
  return rows.length?<div className="case-files">{rows.map((f,i)=><a key={f.id} href={`/api/v1/judge-files/${f.id}/picture`} target="_blank" rel="noreferrer"><img src={`/api/v1/judge-files/${f.id}/picture`} alt={`Picture ${i+1}`} loading="lazy"/><small>{f.amount?`Price read: ${rm(f.amount)}`:'No price read'}</small></a>)}</div>:null;

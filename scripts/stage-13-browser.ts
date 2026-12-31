@@ -7,11 +7,13 @@ import {chromium,type Page} from 'playwright';
 import {openPostgres} from '../server/db';
 import {malaysiaToday} from '../server/dates';
 import {RentalService} from '../server/domain';
+import {PropertyVerificationService} from '../server/property-verification';
+import {outsidePhoto} from './demo-buildings';
 import {addDays,addMonths} from '../server/money-rules';
 import {launchOptions,openLandlord,testSignIn} from './browser-sign-in';
 if(!process.env.DATABASE_URL)throw new Error('Set DATABASE_URL to the disposable database the preview is using.');
 const origin='http://localhost:5199',out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/stage-13');await mkdir(out,{recursive:true});
-const width=Number(process.env.WIDTH||1280),tail=String(Date.now()).slice(-5),today=malaysiaToday(),label=`Kedai Contoh ${width} ${tail}`;
+const width=Number(process.env.WIDTH||1280),tail=String(Date.now()).slice(-5),today=malaysiaToday(),label=`Jalan Yau Tet Shin ${width} ${tail}`;
 const db=await openPostgres(process.env.DATABASE_URL),svc=new RentalService(db.pg,origin),who=async(email:string)=>(await db.pg.query('SELECT id,email FROM auth_user WHERE email=$1',[email])).rows[0];
 const aina=await who('manager@example.invalid'),daniel={...await who('tenant@example.invalid'),emailVerified:true};
 const browser=await chromium.launch(launchOptions),people:Record<string,Page>={},problems:string[]=[];
@@ -25,7 +27,7 @@ const click=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:
 const send=async(page:Page)=>{await page.locator('.writer-steps button').last().click();await click(page,'Send to both of us')};
 const sign=async(page:Page,name:string)=>{await page.getByLabel('Your full name, as on your IC').fill(name);await page.getByLabel('I have read this version and agree to it.').check();await click(page,'Sign agreement')};
 try{
- const p=await svc.createProperty(aina.id,{label,address:`${width} Jalan Kedai Contoh, Ipoh`,kind:'Shop lot',role:'owner'}),start=addDays(today,45),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:start,endDate:addDays(addMonths(start,24),-1),rent:3500}),v=await svc.invite(aina.id,t.id,{email:daniel.email});await svc.respond(daniel,v.id,{token:new URL(v.link).hash.slice(1),decision:'accept'});
+ const p=await svc.createProperty(aina.id,{label,address:`${width} Jalan Yau Tet Shin, Ipoh`,kind:'Shop lot',role:'owner'});await new PropertyVerificationService(db.pg).uploadPhoto(aina.id,p.id,{filename:'outside.jpg',roomArea:'Outside',syntheticOnly:true,contentBase64:await outsidePhoto(label)});const start=addDays(today,45),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:start,endDate:addDays(addMonths(start,24),-1),rent:3500}),v=await svc.invite(aina.id,t.id,{email:daniel.email});await svc.respond(daniel,v.id,{token:new URL(v.link).hash.slice(1),decision:'accept'});
  const [L,T]=await Promise.all([open('Aina',true),open('Daniel',false)]),preview=L.locator('.writer-preview'),slider=(name:string)=>L.getByRole('slider',{name,exact:true}),step=(n:number)=>L.locator('.writer-steps button').nth(n).click(),choose=(q:string,a:string)=>L.locator('.pick').filter({hasText:q}).getByText(a,{exact:true}).click();
  await go(L,label);await click(L,'Write the agreement');await L.getByRole('heading',{name:'How should your business agreement feel?'}).waitFor();
  // One slider sets a starting point, worked with the keyboard.
@@ -40,8 +42,8 @@ try{
  await click(L,'Next');await slider('Notice before the landlord visits').waitFor({state:'detached'});await choose('Can the tenancy end early?','The tenant can, with notice');await slider('Shortest stay first').fill('12');await preview.getByText('After the first 12 months, the tenant can end').waitFor();await preview.getByText('Only a court can order a tenant to leave.').waitFor();await shot(L,'leaving');
  // A missing answer stops the agreement in plain words.
  await step(1);await L.getByLabel('What business will the tenant run?').fill('');await step(6);await L.getByText('Say what business the tenant will run there.').waitFor();assert.ok(await L.getByRole('button',{name:'Send to both of us'}).isDisabled());await step(1);await L.getByLabel('What business will the tenant run?').fill('A bookshop with a small café');await step(6);await shot(L,'review');
- await click(L,'Send to both of us');await L.getByText('Version 1 sent.').waitFor();await sign(L,'Aina Binti Contoh');await L.getByText('Waiting for the other person.').waitFor();
- await go(T,label);await T.getByText(good).waitFor();await T.getByText('A bookshop with a small café').first().waitFor();await shot(T,'tenant-reads');await sign(T,'Daniel Contoh');await T.getByText('Both people have signed.').waitFor();
+ await click(L,'Send to both of us');await L.getByText('Version 1 sent.').waitFor();await sign(L,'Aina Rahman');await L.getByText('Waiting for the other person.').waitFor();
+ await T.getByRole('navigation',{name:'Workspace navigation'}).getByRole('button',{name:'Overview',exact:true}).click();await T.getByRole('img',{name:label}).waitFor();assert.ok(await T.getByRole('img',{name:label}).evaluate((x:any)=>x.decode().then(()=>x.naturalWidth>0)),'The tenant sees the photo');await go(T,label);await T.getByText(good).waitFor();await T.getByText('A bookshop with a small café').first().waitFor();await shot(T,'tenant-reads');await sign(T,'Daniel Lim');await T.getByText('Both people have signed.').waitFor();
  const [file]=await Promise.all([T.waitForEvent('download'),T.getByRole('link',{name:'Download PDF'}).first().click()]);await file.saveAs(join(process.env.FAILURE_DIR||out,`shop-agreement-${width}.pdf`));
  assert.deepEqual(problems,[]);console.log(`Stage 13 screens passed at ${width}px with ${n} screenshots.`);
 }catch(e){for(const [name,page] of Object.entries(people))await page.screenshot({path:join(process.env.FAILURE_DIR||out,`failure-${width}-${name}.png`),fullPage:true}).catch(()=>{});await writeFile(join(process.env.FAILURE_DIR||out,`failure-${width}.txt`),String(e)+'\n'+problems.join('\n'));console.error(problems);throw e}

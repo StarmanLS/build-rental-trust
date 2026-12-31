@@ -5,7 +5,7 @@ import {legalCheck} from '../server/legal-check';
 import AgreementArt from './agreement-art';
 import {OwnItems,OwnRules,useFavourites} from './agreement-own';
 import {rm} from './money-panels';
-import {HomeArt} from './topic-art';
+import {HomePicture} from './topic-art';
 type Choice=keyof typeof choices&keyof Options;
 const steps=['start','place','money','care','rules','leaving','review'] as const;
 type Step=typeof steps[number];
@@ -54,7 +54,7 @@ export default function AgreementWriter({d,busy,api,tid,save,close}:{d:any,api:(
     <Group title="Staying longer">{pick('renewal','When the tenancy ends')}{slide('renewNotice','How early to ask about staying',n=>count(n,'month'))}{o.renewal==='option'&&slide('rentRise','Highest rent increase at renewal',n=>`${n}%`,'Also the increase if you cannot agree on the new rent.')}</Group></>}
    {step==='review'&&<>{missing.length>0&&<div className="error" role="alert"><strong>Before you send it</strong><ul>{missing.map(m=><li key={m}>{m}</li>)}</ul></div>}{d.facts.last&&text.clauses.some(c=>c.text.some(t=>t.includes('Form 15A')))&&<p className="tenancy-note">This tenancy is longer than three years. Ask a lawyer about a registered lease before you both sign.</p>}
     <ol className="whole-agreement">{text.clauses.map(c=><li key={c.title}><strong>{c.title}</strong>{c.text.map((t,i)=><p key={i}>{t}</p>)}</li>)}</ol></>}
-  </div><aside className="writer-preview" aria-label="Your agreement so far"><HomeArt n={0} kind={d.facts.kind}/><div className="preview-head"><strong>{d.facts.label}</strong><span>{d.facts.kind} · {count(months,'month')}</span><p><b>{rm(d.facts.rent)}</b> a month</p></div>
+  </div><aside className="writer-preview" aria-label="Your agreement so far"><HomePicture id={d.photoId} n={0} kind={d.facts.kind} label={d.facts.label}/><div className="preview-head"><strong>{d.facts.label}</strong><span>{d.facts.kind} · {count(months,'month')}</span><p><b>{rm(d.facts.rent)}</b> a month</p></div>
    {step==='review'?<ul className="step-list">{steps.slice(1,-1).map(s=><li key={s}><span>{about[s].name}</span><button type="button" className="text-button" aria-label={`Change ${about[s].name}`} onClick={()=>go(s)}>Change</button></li>)}</ul>:<details open><summary>What this writes</summary>{clauses.map(c=><div key={c.title}><strong>{c.title}</strong>{c.text.map((t,i)=><p key={i}>{t}</p>)}</div>)}</details>}</aside></div>
   <div className="writer-foot"><nav aria-label="Agreement steps"><ol className="writer-steps">{steps.map((s,i)=><li key={s}><button type="button" className={i<=at?'done':''} aria-current={s===step?'step':undefined} onClick={()=>go(s)}><span>{about[s].name}</span></button></li>)}</ol></nav><div><button type="button" className="back" onClick={()=>at?go(steps[at-1]):close()}>{at?'Back':'Cancel'}</button><button className="primary" disabled={busy||step==='review'&&missing.length>0}>{step!=='review'?'Next':busy?'Sending…':'Send to both of us'}</button></div></div></form>;
 }

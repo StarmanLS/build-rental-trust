@@ -12,7 +12,9 @@ import {RenewalService} from '../server/renewals';
 import {RentalService} from '../server/domain';
 import {moveInFor,recordHash,saveVersion} from '../server/handover';
 import {homeTemplate} from '../server/home-template';
+import {buildings,outsidePhoto} from './demo-buildings';
 import {roomPhoto} from './example-room';
+import {PropertyVerificationService} from '../server/property-verification';
 import {accountKey,loadIdentityConfig} from '../server/identity-config';
 import {JudgeService} from '../server/judge';
 import {addDays,addMonths} from '../server/money-rules';
@@ -40,8 +42,9 @@ try{
   for(const p of [mei,farid,agency]){await service.selectRole(p.id,{role:p.role});await service.completeSetup(p.id,{role:p.role,displayName:p.name,language:'en'})}
   const picture=async(svg:string)=>({imageBase64:(await sharp(Buffer.from(svg)).png().toBuffer()).toString('base64')});
   const quote=(title:string,item:string,amount:number)=>`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" font-family="Arial,Helvetica,DejaVu Sans,sans-serif"><rect width="800" height="560" fill="#fff"/><text x="50" y="80" font-size="34" font-weight="bold" fill="#222">${title}</text><text x="50" y="130" font-size="22" fill="#717171">Example document, not real</text><text x="50" y="240" font-size="28" fill="#222">${item}</text><text x="50" y="330" font-size="34" font-weight="bold" fill="#222">Total RM ${amount}.00</text></svg>`;
+  const places=new PropertyVerificationService(pg),outside=async(actor:string,pid:string,label:string)=>places.uploadPhoto(actor,pid,{filename:'outside.jpg',roomArea:'Outside',syntheticOnly:true,contentBase64:await outsidePhoto(label)});
   async function home(label:string,start:string,end:string,rent:number,plan:string){
-   now=start;const p=await service.createProperty(farid.id,{label,address:`Fictional home, ${label}, Kuala Lumpur`,kind:'Condominium',role:'owner'}),t=await service.createTenancy(farid.id,{propertyId:p.id,startDate:start,endDate:end,rent}),i=await service.invite(farid.id,t.id,{email:mei.email});
+   now=start;const p=await service.createProperty(farid.id,{label,address:buildings[label.replace(/ [\d-]+$/,'')],kind:'Condominium',role:'owner'});await outside(farid.id,p.id,label);const t=await service.createTenancy(farid.id,{propertyId:p.id,startDate:start,endDate:end,rent}),i=await service.invite(farid.id,t.id,{email:mei.email});
    await service.respond(mei as any,i.id,{token:new URL(i.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t.id,{payeeName:'Farid Rahman',last4:'4321'});
    await deposits.propose(farid.id,t.id,{plan,agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t.id,{accept:true,plan});await deposits.payIn(mei.id,t.id);await agreement(t.id,true);return t.id as string;
   }
@@ -69,7 +72,7 @@ try{
   const finish=async(tid:string,on:string)=>pg.query("UPDATE tenancies SET status='completed',closed_at=$2 WHERE id=$1",[tid,on+'T04:00:00Z']);
 
   // 1. A tenancy near its end: rent mostly paid, a slip to check, and a repair case with a suggested outcome.
-  const s1=addMonths(real.slice(0,8)+'01',-10),a=await home('Sunny Court 8-2',s1,addDays(addMonths(s1,12),-1),1800,'2+0.5');
+  const s1=addMonths(real.slice(0,8)+'01',-10),a=await home('Vista Mutiara 8-2',s1,addDays(addMonths(s1,12),-1),1800,'2+0.5');
   await record(a,farid,'move_in',s1,{'Living room: walls and ceiling':['good','Freshly painted'],'Bathroom: walls and floor':['wear','Old grout'],'Access cards':['2','Blue cards']});
   for(let i=0;i<9;i++)await rent(a,addMonths(s1,i),1800,i===4?6:i%2);await rent(a,addMonths(s1,9),1800,3,{text:'Recipient name not clear'});
   await say(mei,a,'The water heater stopped working this morning.',20);await say(farid,a,'Sorry about that. My plumber can come on Saturday.',20);await say(mei,a,'He did not come, so I paid someone else. I kept the receipt.',12);await say(mei,a,'Can I use my deposit to pay the last two months of rent?',2);
@@ -84,23 +87,23 @@ try{
   await new RenewalService(pg,clock).propose(farid.id,a,{endDate:addDays(addMonths(s1,24),-1),rent:1850,note:'Happy for you to stay another year.'});
 
   // 2. Just completed: the landlord claims damage from the deposit and the tenant has not answered yet.
-  const s2=addMonths(addDays(real,-2),-12),b=await home('Garden View 3-5',s2,addDays(addMonths(s2,12),-1),1500,'1+1');
+  const s2=addMonths(addDays(real,-2),-12),b=await home('Residensi Far East 3-5',s2,addDays(addMonths(s2,12),-1),1500,'1+1');
   await record(b,farid,'move_in',s2,{'Kitchen: cabinets and worktop':['good','Cabinets in good order']});for(let i=0;i<12;i++)await rent(b,addMonths(s2,i),1500,i%3);
   await record(b,farid,'move_out',addDays(real,-3),{'Living room: walls and ceiling':['wear','Light marks on the wall'],'Kitchen: cabinets and worktop':['damaged','Cabinet door broken']});await finish(b,addDays(real,-2));
   now=addDays(real,-1);const damage=await judge.open(farid.id,b,{topic:'damage',item:'Kitchen: cabinets and worktop',amount:900,statement:'The cabinet door is broken and must be replaced.'});reading={amount:65000};await judge.addFile(farid.id,damage.id,await picture(quote('Example Carpentry: quotation','Replace one cabinet door',650)));reading={};
 
   // 3. Finished well: the full deposit went back with interest, and both people wrote reviews.
-  const s3=addMonths(real,-26),e3=addDays(addMonths(s3,12),-1),c=await home('Lake House 12',s3,e3,1300,'1+1');
+  const s3=addMonths(real,-26),e3=addDays(addMonths(s3,12),-1),c=await home('UNA Residence 12-7',s3,e3,1300,'1+1');
   await record(c,farid,'move_in',s3);for(let i=0;i<12;i++)await rent(c,addMonths(s3,i),1300);await record(c,mei,'move_out',e3);await finish(c,e3);
   now=addDays(e3,2);const fill=(k:keyof typeof topics,n:number)=>Object.fromEntries(topics[k].map(([q],i)=>[q,i%4===3?n-1:n]));
   await reviews.submit(mei.id,c,{person:{answers:fill('landlord',5),rentAgain:'yes',comment:'Repairs were done quickly and visits were always agreed first.'},property:{answers:fill('property',4),comment:'Bright and quiet. The lift is slow in the morning.'},area:{answers:fill('area',4),comment:'Close to the train and good food. Busy on weekends.'}});
   await reviews.submit(farid.id,c,{person:{answers:fill('tenant',5),rentAgain:'yes',comment:'Paid on time and left the home clean.'}});await deposits.waive(farid.id,c);
   // 4. A new home, not moved in yet: Farid has signed the agreement and Mei can read, sign and stamp it.
-  now=real;const s4=addDays(real,14),p4=await service.createProperty(farid.id,{label:'River Terrace 21',address:'Fictional home, River Terrace 21, Petaling Jaya',kind:'Terrace house',role:'owner'}),t4=await service.createTenancy(farid.id,{propertyId:p4.id,startDate:s4,endDate:addDays(addMonths(s4,24),-1),rent:1400}),i4=await service.invite(farid.id,t4.id,{email:mei.email});
+  now=real;const s4=addDays(real,14),p4=await service.createProperty(farid.id,{label:'Orion Condominium 21-3',address:'Orion Condominium, Kuala Lumpur',kind:'Condominium',role:'owner'});await outside(farid.id,p4.id,'Orion Condominium 21-3');const t4=await service.createTenancy(farid.id,{propertyId:p4.id,startDate:s4,endDate:addDays(addMonths(s4,24),-1),rent:1400}),i4=await service.invite(farid.id,t4.id,{email:mei.email});
   await service.respond(mei as any,i4.id,{token:new URL(i4.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t4.id,{payeeName:'Farid Rahman',last4:'4321'});await deposits.propose(farid.id,t4.id,{plan:'2+0.5',agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t4.id,{accept:true,plan:'2+0.5'});await agreement(t4.id,false,[farid]);
-  await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'house',bedrooms:1,bathrooms:1,furnished:'none',balcony:false,yard:true}));
+  await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'apartment',bedrooms:1,bathrooms:1,furnished:'none',balcony:true,yard:false}));
   // 5. Mei shared their Passport with the agency, which opened it once.
   const passports=new PassportService(pg,base),sent=await passports.share(mei as any,{recipient:'Bright Homes',purpose:'Choosing a tenant for a new home',sections:['identity','history','reviews'],days:14});await passports.open(agency.id,sent.id,{token:new URL(sent.link!).hash.slice(1),accept:true});
-  console.log('Added the demo account: Mei (tenant), Farid (landlord) and Bright Homes (property agency). All people, homes and money are fictional.');
+  console.log('Added the demo account: Mei (tenant), Farid (landlord) and Bright Homes (property agency). The buildings are real places. The unit numbers, people, tenancies and money are fictional.');
  }
 }finally{await pg.close()}

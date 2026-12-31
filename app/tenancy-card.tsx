@@ -1,5 +1,6 @@
 'use client';
 import {useState,type FormEvent} from 'react';
+import {HomePicture} from './topic-art';
 import Icon from './ui-icon';
 type Api=(path:string,body?:unknown)=>Promise<any>;
 type Action='terms'|'cancel'|'end_early'|'complete'|'dispute'|'cancel_draft';
@@ -34,7 +35,7 @@ export default function TenancyCard({t,role,userId,busy,api,act,onInvite}:{t:any
   return send(`/tenancies/${t.id}/proposals`,{kind:open,reason,...(open==='end_early'?{endDate:f.get('endDate')}:{})},'Request sent. Awaiting the other person’s response.');
  }
  return <article className="tenancy-card">
-  <div className="tenancy-main"><span className="record-icon"><Icon name="home"/></span><div><h3>{t.label}</h3><p>{t.invited_email||(shared?'Renewed with the same tenant and landlord':'No tenant invited yet')}</p></div><span className={'badge '+(tone[t.phase]||'neutral')}>{phaseNames[t.phase]||t.phase}</span></div>
+  <div className="tenancy-main"><span className="home-thumb"><HomePicture id={t.photo_id} n={0} kind={t.kind} label={t.label}/></span><div><h3>{t.label}</h3><p>{t.invited_email||(shared?'Renewed with the same tenant and landlord':'No tenant invited yet')}</p></div><span className={'badge '+(tone[t.phase]||'neutral')}>{phaseNames[t.phase]||t.phase}</span></div>
   {p&&<div className="tenancy-request">{p.proposer_id===userId?<><p><strong>Awaiting response.</strong> You asked to {asked[p.kind]}{p.end_date&&<> on {day(p.end_date)}</>}. Nothing changes until the other person answers.</p><button className="text-button" disabled={busy} onClick={()=>send(`/proposals/${p.id}/withdraw`,{},'Request withdrawn.')}>Withdraw request</button></>
    :<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),decision=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value;send(`/proposals/${p.id}/respond`,{decision,note:f.get('note')},decision==='accept'?'Your agreement was recorded.':'Declined. The tenancy continues as it was.')}}><p><strong>Your response is needed.</strong> The other person asked to {asked[p.kind]}{p.end_date&&<> on {day(p.end_date)}</>}.</p>{p.reason&&<blockquote>{p.reason}</blockquote>}<label>Note (optional)<input name="note" maxLength={500} disabled={busy}/></label><div className="button-pair"><button className="secondary" value="decline" disabled={busy}>Decline</button><button className="primary" value="accept" disabled={busy}>{p.kind==='complete'?'Confirm it is complete':'Agree'}</button></div><small>This records what you both said. It is not a legal decision.</small></form>}</div>}
   <div className="tenancy-details"><div><small>Rental period</small><strong>{day(t.start_date)} – {day(t.last_date)}</strong>{t.agreed_end_date&&<small className="tenancy-original">Originally to {day(t.end_date)}</small>}</div><div><small>Monthly rent</small><strong>{money(t.rent_minor)}</strong></div><div><small>Record type</small><strong>{shared?'Confirmed by both people':'Private tenancy'}</strong></div>
