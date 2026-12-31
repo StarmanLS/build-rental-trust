@@ -26,6 +26,8 @@ export class WhatsAppService{
    return {reply:`This phone is now linked to ${l.label}. Send a picture of your payment slip here each month.`};
   });
   const link=(await this.db.query('SELECT tenancy_id,user_id FROM whatsapp_links WHERE phone=$1',[m.phone])).rows[0];
+  // After a renewal the same phone keeps working: once every month of one period is paid, slips count for the next.
+  while(link){const next=(await this.db.query("SELECT r.new_tenancy_id id FROM renewals r JOIN tenancies t ON t.id=r.new_tenancy_id WHERE r.tenancy_id=$1 AND t.status<>'cancelled'",[link.tenancy_id])).rows[0];if(!next||(await this.payments.view(link.user_id,link.tenancy_id)).months.some(x=>x.state!=='paid'))break;link.tenancy_id=next.id}
   if(!link)return {reply:'This phone is not linked yet. Open Payments in Rental Trust, copy your code and send it here once.'};
   if(!m.image){
    const v=await this.payments.view(link.user_id,link.tenancy_id),next=v.months.find(x=>x.state!=='paid');

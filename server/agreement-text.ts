@@ -36,3 +36,15 @@ export function writeAgreement(f:Facts,o:Options):Body{
  ];
  return {title:'Tenancy agreement',facts:f,clauses};
 }
+const plain:Record<string,[string,(v:any)=>string]>={
+ bills:['Electricity, water and internet',v=>choices.bills[v as 'tenant'].toLowerCase()],repairLimit:['Small repairs the tenant pays, for each repair',v=>v?`up to ${ringgit(v*100)}`:'none'],occupants:['Most people living there',v=>String(v)],
+ pets:['Pets',v=>choices.pets[v as 'no'].toLowerCase()],smoking:['Smoking',v=>choices.smoking[v as 'no'].toLowerCase()],noticeMonths:['Notice to end early',v=>`${v} ${v===1?'month':'months'}`]};
+/** A short signed note that changes only what it lists. */
+export function writeChange(f:Facts,before:Options,items:Partial<Options>,x:{number:number,extra:string,signedOn:string,from:string}):Body{
+ return {title:`Change ${x.number} to the tenancy agreement`,facts:f,clauses:[
+  {title:'What this belongs to',text:[`The tenancy agreement for ${f.label}, ${f.address}, signed on ${longDay(x.signedOn)}.`,`The change starts on ${longDay(x.from)}.`]},
+  ...(Object.keys(items).length?[{title:'What changes',text:Object.entries(items).map(([k,v])=>`${plain[k][0]}: ${plain[k][1](before[k as keyof Options])} becomes ${plain[k][1](v)}.`)}]:[]),
+  ...(x.extra?[{title:'Also agreed',text:x.extra.split(/\n+/).map(l=>l.trim()).filter(Boolean)}]:[]),
+  {title:'Everything else',text:['The rent, the dates and every other term stay the same. Both people agree to sign this change electronically.']},
+ ]};
+}

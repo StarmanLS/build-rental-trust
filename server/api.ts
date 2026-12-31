@@ -13,6 +13,8 @@ import sharp from 'sharp';
 import {loadAssistant} from './ai/claude';
 import {DepositService} from './deposits';
 import {AgreementService} from './agreements';
+import {AgreementChangeService} from './agreement-changes';
+import {RenewalService} from './renewals';
 import {StampingService} from './stamping';
 import {ESetemAgent,loadStampConfig,readStampWebhook} from './stamp-agent';
 import {JourneyService} from './journey';
@@ -32,7 +34,7 @@ export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<
  const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
- const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
+ const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
  const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
 server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
@@ -72,7 +74,7 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(req.path==='/payments'&&req.method==='GET')return res.json(await payments.business(user.id,String(req.query.month||malaysiaToday().slice(0,7))));
  if(req.path==='/agency-deposits'&&req.method==='GET')return res.json(await deposits.agency(user.id));
  if(req.path==='/judge-cases'&&req.method==='GET')return res.json(await judge.queue(user.id));
- const nm=req.path.match(/^\/(tenancies|slips|judge-cases|judge-files|agreements)\/([^/]+)\/(agreement|sign|change|pdf|stamping|stamp-record|stamp-quote|stamp-send|stamp-refresh|stamp-practice-pay|stamp-picture|journey|chat|judge-cases|payments|slips|rent-account|whatsapp-code|whatsapp|example-slip|deposit|deposit-answer|deposit-pay-in|deposit-return|answer|picture|files|response|decision)$/);
+ const nm=req.path.match(/^\/(tenancies|slips|judge-cases|judge-files|agreements|renewals|agreement-changes)\/([^/]+)\/(agreement|sign|change|pdf|stamping|stamp-record|stamp-quote|stamp-send|stamp-refresh|stamp-practice-pay|stamp-picture|journey|chat|judge-cases|payments|slips|rent-account|whatsapp-code|whatsapp|example-slip|deposit|deposit-answer|deposit-pay-in|deposit-return|answer|picture|files|response|decision|renewal|agreement-changes)$/);
  if(nm){const [,on,nid,action]=nm,call=req.method+' '+on+'/'+action;
   if(call==='GET tenancies/journey')return res.json(await journey.view(user.id,nid));
   if(call==='GET tenancies/chat')return res.json(await judge.chat(user.id,nid));
@@ -95,6 +97,13 @@ server.use('/api/v1',async(req:any,res:any)=>{
   if(call==='POST agreements/sign')return res.json(await agreements.sign(user.id,nid,req.body));
   if(call==='POST agreements/change')return res.json(await agreements.askChange(user.id,nid,req.body));
   if(call==='GET agreements/pdf'){const d=await agreements.pdf(user.id,nid,practice);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${d.name}"`);return res.send(d.bytes)}
+  if(call==='GET tenancies/agreement-changes')return res.json(await changes.view(user.id,nid));
+  if(call==='POST tenancies/agreement-changes')return res.status(201).json(await changes.propose(user.id,nid,req.body));
+  if(call==='POST agreement-changes/answer')return res.json(await changes.respond(user.id,nid,req.body));
+  if(call==='GET agreement-changes/pdf'){const d=await changes.pdf(user.id,nid,practice);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${d.name}"`);return res.send(d.bytes)}
+  if(call==='GET tenancies/renewal')return res.json(await renewals.view(user.id,nid));
+  if(call==='POST tenancies/renewal')return res.status(201).json(await renewals.propose(user.id,nid,req.body));
+  if(call==='POST renewals/answer')return res.json(await renewals.respond(user.id,nid,req.body));
   if(call==='GET tenancies/stamping')return res.json(await stamping.view(user.id,nid));
   if(call==='POST tenancies/stamp-record')return res.status(201).json(await stamping.record(user.id,nid,req.body));
   if(call==='POST tenancies/stamp-quote')return res.json(await stamping.quote(user.id,nid,req.body));
