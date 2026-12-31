@@ -100,12 +100,12 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-04-014 | Prepare a tenancy agreement. | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Written from the confirmed tenancy; wording not legally reviewed; local synthetic data only |
 | MB-04-015 | Sign the agreement. | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Typed name by both signed-in people; same exact words; local synthetic data only |
 | MB-04-016 | Complete applicable stamping. | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Prepared MyTax answers; practice agent only; local synthetic data only |
-| MB-04-017 | Perform property handover. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-04-017 | Perform property handover. | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
 | MB-04-018 | Track rent payments. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Monthly schedule, slips and landlord confirmation; local synthetic data only |
 | MB-04-019 | Manage maintenance. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-020 | Record rental events. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-021 | Resolve disputes. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Case, answer, suggested outcome, person review; local synthetic data only |
-| MB-04-022 | Complete move-out inspection. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-04-022 | Complete move-out inspection. | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
 | MB-04-023 | Settle the deposit. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Pretend money only; licensed partner needed; local synthetic data only |
 | MB-04-024 | Submit fair reviews. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-025 | Build verified rental history. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -243,7 +243,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-12-005 | Verified references | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-12-006 | Relevant agreement records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-12-007 | Payment history where properly verified | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-12-008 | Property handover records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-12-008 | Property handover records | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
 | MB-12-009 | Review history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-12-010 | Dispute status where lawful and appropriate | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-12-011 | Private records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -312,11 +312,11 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-15-024 | Request corrections | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-15-025 | Confirm or dispute the handover | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-16 | Full section contract, including all prose constraints; see source lines 696–726 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
-| MB-16-001 | Organize photos | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-16-001 | Organize photos | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
 | MB-16-002 | Identify rooms | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-16-003 | Identify appliances | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-16-004 | Detect possible damage | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-16-005 | Compare move-in and move-out images | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-16-005 | Compare move-in and move-out images | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
 | MB-16-006 | Identify possible missing items | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-16-007 | Extract meter readings | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-16-008 | Prepare condition summaries | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -373,7 +373,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-18-024 | Cancelled | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-19 | Full section contract, including all prose constraints; see source lines 824–859 | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-19-001 | Final inspection | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-19-002 | Photos and videos | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-19-002 | Photos and videos | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
 | MB-19-003 | Key returns | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-19-004 | Access card returns | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-19-005 | Meter readings | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |

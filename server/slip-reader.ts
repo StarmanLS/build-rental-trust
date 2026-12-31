@@ -23,12 +23,12 @@ export function parseSlip(text:string){
  return {amount:amount||null,paidOn,reference,failed:/\b(?:unsuccessful|failed|rejected|pending|gagal|tidak berjaya)\b/i.test(text)};
 }
 /** Checks that an upload is a real picture and removes its hidden details, such as where it was taken. */
-export async function cleanImage(contentBase64:string){
+export async function cleanImage(contentBase64:string,type:'png'|'jpeg'='png'){
  const source=Buffer.from(contentBase64,'base64');
  if(!source.length||source.length>2097152||source.toString('base64')!==contentBase64)throw new DomainError(422,'Use a picture up to 2 MB');
  const known=source[0]===255&&source[1]===216||source.subarray(0,4).equals(Buffer.from([137,80,78,71]))||source.subarray(8,12).toString()==='WEBP';
- if(!known)throw new DomainError(422,'Use a JPG, PNG or WebP picture. For a PDF slip, send a screenshot.');
- try{return await sharp(source,{limitInputPixels:20_000_000,failOn:'error'}).rotate().flatten({background:'#fff'}).resize({width:1600,height:2600,fit:'inside',withoutEnlargement:true}).png().toBuffer()}catch{throw new DomainError(422,'This picture could not be opened')}
+ if(!known)throw new DomainError(422,type==='png'?'Use a JPG, PNG or WebP picture. For a PDF slip, send a screenshot.':'Use a JPG, PNG or WebP photo.');
+ try{return await sharp(source,{limitInputPixels:20_000_000,failOn:'error'}).rotate().flatten({background:'#fff'}).resize({width:1600,height:2600,fit:'inside',withoutEnlargement:true}).toFormat(type,type==='jpeg'?{quality:82}:{}).toBuffer()}catch{throw new DomainError(422,'This picture could not be opened')}
 }
 let queue:Promise<unknown>=Promise.resolve();
 const languages=join(dirname(createRequire(import.meta.url).resolve('@tesseract.js-data/eng/package.json')),'4.0.0_best_int');

@@ -14,12 +14,13 @@ The percentage in each update is finished items divided by all items. An item co
 | 8 | Tenancy agreement and signing | Done |
 | 9 | Stamping: MyTax by hand, practice agent | Done |
 | 10 | Renewals and agreed changes | Done |
-| 11 | Photos of each area at move-in and move-out, from a template | To do |
-| 12 | Repairs: report, respond, fix, confirm | To do |
-| 13 | Rental Passport and controlled sharing | To do |
-| 14 | One full run, from new home to passport, checked as every person | To do |
-| 15 | MVP proposal for next week | To do |
+| 11 | Photos of each area at move-in and move-out, from a template | Done |
+| 12 | Colour and look, reviewed on every screen | To do |
+| 13 | Repairs: report, respond, fix, confirm | To do |
+| 14 | Rental Passport and controlled sharing | To do |
+| 15 | One full run, from new home to passport, checked as every person | To do |
+| 16 | MVP proposal for next week | To do |
 
-The owner added item 11 on 31 December 2026. Each remaining feature starts with a look at 15 other products.
+The owner added items 11 and 12 on 31 December 2026. Each remaining feature starts with a look at 15 other products.
 
 Outside the MVP, because each needs a partner or approval the owner does not have yet: a lawyer's review, a bank or trustee for real deposits, a stamping agent account, WhatsApp Business, live AI, MyDigital ID and hosting.

@@ -3,6 +3,8 @@ import sharp from 'sharp';
 import {AgreementService} from '../server/agreements';
 import {defaults} from '../server/agreement-text';
 import {StampingService} from '../server/stamping';
+import {HandoverService} from '../server/handover';
+import {HomeRecordService} from '../server/home-record';
 import {RenewalService} from '../server/renewals';
 import {PaymentService} from '../server/payments';
 import {JudgeService} from '../server/judge';
@@ -81,6 +83,11 @@ try{
   await agreements.write('m',t.id,defaults);const a=(await agreements.view('m',t.id)).agreement!;await Promise.all(['m',t.tenant].map(id=>agreements.sign(id,a.id,{fullName:'Full Name',sha256:a.sha256,agree:true})));const both=(await agreements.view('m',t.id)).agreement!;assert.equal(both.status,'signed');assert.equal(both.signatures.length,2);
   await Promise.allSettled(['m',t.tenant].map(id=>stamping.send({id,email:'x@example.invalid'},t.id,{copies:0,agree:true})));assert.equal((await db.pg.query('SELECT 1 FROM stampings s JOIN agreements a ON a.id=s.agreement_id WHERE a.tenancy_id=$1',[t.id])).rows.length,1);
   await deposits.propose('m',t.id,{plan:'1+1'});await deposits.respond(t.tenant,t.id,{accept:true,plan:'1+1'});assert.equal(kept(await Promise.allSettled([1,2].map(()=>deposits.payIn(t.tenant,t.id)))),1);
+  // Two shares make one version, and an acceptance racing a corrected version can lock only the newest one.
+  const home=new HomeRecordService(db.pg,()=>today),hand=new HandoverService(db.pg),keysOnly=async()=>{for(const i of (await home.view('m',t.id)).draft!.items){if(i.kind==='keys')await home.change('m',(await home.view('m',t.id)).draft!.id,{do:'set',itemId:i.id,quantity:2});else await home.change('m',(await home.view('m',t.id)).draft!.id,{do:'remove',itemId:i.id})}return (await home.view('m',t.id)).draft!.id};
+  assert.equal(kept(await Promise.allSettled([1,2].map(()=>home.start('m',t.id,{phase:'move_in',home:{type:'room',bedrooms:0,bathrooms:0,furnished:'none',balcony:false,yard:false}})))),1);const d1=await keysOnly();assert.equal(kept(await Promise.allSettled([1,2].map(()=>home.share('m',d1,{agree:true})))),1);
+  const v1=(await home.view('m',t.id)).records[0].id;await home.start('m',t.id,{phase:'move_in',from:'correction'});const d2=(await home.view('m',t.id)).draft!.id;await Promise.allSettled([home.share('m',d2,{agree:true}),hand.accept(t.tenant,v1)]);const newest=(await home.view(t.tenant,t.id)).records.find(r=>r.newest)!;await Promise.all([1,2,3].map(()=>hand.accept(t.tenant,newest.id)));
+  const locks=(await home.view('m',t.id)).records.filter(r=>r.lockedAt);assert.deepEqual([locks.length,locks[0].id,locks[0].intact],[1,newest.id,true]);
   const offer=await renewals.view('m',t.id),r=await renewals.propose('m',t.id,{endDate:offer.suggestedEnd,rent:2100}),yes=await Promise.all([1,2,3].map(()=>renewals.respond(t.tenant,r.id,{decision:'accept'})));assert.equal(new Set(yes.map(x=>x.tenancyId)).size,1);
   await db.pg.query("UPDATE tenancies SET status='completed',closed_at='2027-06-01T04:00:00Z' WHERE id=$1",[t.id]);const c=await judge.open('m',t.id,{topic:'rent',item:'Unpaid rent',amount:500,statement:'Several months were not paid.'});await judge.answer(t.tenant,c.id,{answer:'disagree',text:'I believe it was paid.'});
   await Promise.all([judge.respond('m',c.id,{response:'accept'}),judge.respond(t.tenant,c.id,{response:'accept'})]);assert.equal((await db.pg.query('SELECT final_minor FROM judge_cases WHERE id=$1',[c.id])).rows[0].final_minor,50000);
@@ -88,7 +95,7 @@ try{
  }
  await db.pg.close();db=undefined;
  db=await openPostgres(scoped.toString());assert.equal((await db.pg.query('SELECT * FROM tenancies')).rows.length,39);
- console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews, slips, deposits, case answers, signatures, stamping requests, renewals and deposit moves, and reconnection passed.');
+ console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews, slips, deposits, case answers, signatures, stamping requests, renewals, deposit moves and home records, and reconnection passed.');
 }finally{
  if(db)await db.pg.close();
  // Only the randomized schema created above is removed; never the supplied database or pre-existing schemas.

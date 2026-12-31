@@ -6,6 +6,7 @@ import type {DatabasePort} from './db';
 import {RentalService,DomainError} from './domain';
 import {EvidenceService} from './evidence';
 import {HandoverService} from './handover';
+import {HomeRecordService} from './home-record';
 import {PropertyVerificationService} from './property-verification';
 import {LifecycleService} from './lifecycle';
 import {ReviewService} from './reviews';
@@ -31,7 +32,7 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
  const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
@@ -178,6 +179,17 @@ server.use('/api/v1',async(req:any,res:any)=>{
   if(kind==='proposals'&&action==='respond')return res.json(await lifecycle.respond(user.id,cid,req.body));
   if(kind==='proposals'&&action==='withdraw')return res.json(await lifecycle.withdraw(user.id,cid));
   if(kind==='disputes'&&action==='resolve')return res.json(await lifecycle.resolveDispute(user.id,cid,req.body));
+ }
+ const hr=req.path.match(/^\/(tenancies|handover-drafts|handover-photos|handovers)\/([^/]+)\/(home-record|change|share|discard|picture|accept|pdf)$/);
+ if(hr){const [,on,hid,action]=hr,call=req.method+' '+on+'/'+action;
+  if(call==='GET tenancies/home-record')return res.json(await homeRecord.view(user.id,hid));
+  if(call==='POST tenancies/home-record')return res.status(201).json(await homeRecord.start(user.id,hid,req.body));
+  if(call==='POST handover-drafts/change')return res.json(await homeRecord.change(user.id,hid,req.body));
+  if(call==='POST handover-drafts/share')return res.status(201).json(await homeRecord.share(user.id,hid,req.body));
+  if(call==='POST handover-drafts/discard')return res.json(await homeRecord.discard(user.id,hid));
+  if(call==='GET handover-photos/picture'){const jpeg=await homeRecord.photo(user.id,hid);res.setHeader('Content-Type','image/jpeg');return res.send(jpeg)}
+  if(call==='POST handovers/accept')return res.json(await handover.accept(user.id,hid));
+  if(call==='GET handovers/pdf'){const d=await homeRecord.pdf(user.id,hid,practice);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${d.name}"`);return res.send(d.bytes)}
  }
  let hm=req.path.match(/^\/tenancies\/([^/]+)\/handovers$/);
  if(hm&&req.method==='GET')return res.json(await handover.list(user.id,hm[1]));

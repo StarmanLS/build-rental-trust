@@ -1,12 +1,12 @@
-# BUILD RENTAL TRUST — Stage 6 checkpoint
+# BUILD RENTAL TRUST — Stage 7 checkpoint
 
-31 December 2026. Branch `stage-6-renewals`, from `main` at `8c2c002`. Migration 014 is additive; migrations 001 to 013 are unchanged.
+31 December 2026. Branch `stage-7-area-photos`, from `main` at `685d18b`. Migration 015 is additive; migrations 001 to 014 are unchanged.
 
-**State:** either person can offer a renewal or a change to the signed agreement. Nothing changes until both agree.
+**State:** each area is photographed from a list at move-in and move-out. The record locks when both people accept it.
 
 **Unchanged:** sign-in uses the local test provider, uploaded PDFs stay quarantined, publication still needs a confirmed Google place. No real money, WhatsApp messages, stamping or live AI.
 
-**Verified:** 174 of 174 tests, typecheck, build, PostgreSQL check, and browser journeys at 1280px and 390px. See `docs/reports/stage-6/REPORT.md`.
+**Verified:** 184 of 184 tests, typecheck, build, PostgreSQL check, and browser journeys at 1280px and 390px. See `docs/reports/stage-7/REPORT.md`.
 
 **Run:** `npm run demo`, then [http://localhost:5199/](http://localhost:5199/).
 

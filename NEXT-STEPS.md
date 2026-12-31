@@ -11,7 +11,7 @@
 
 ## To build
 
-1. Area photos in the move-in and move-out record, from a template.
+1. Colour and look, reviewed on every screen.
 2. Repairs.
 3. Rental Passport and controlled sharing.
 4. Hosting, which WhatsApp and automatic stamping need.

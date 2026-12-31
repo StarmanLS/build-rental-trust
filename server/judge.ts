@@ -1,3 +1,4 @@
+import {moveInFor} from './handover';
 import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import type {DatabasePort,QueryPort} from './db';
@@ -25,7 +26,8 @@ export class JudgeService{
   const t=await tenancyFor(this.db,actor,tid);await this.settle(tid);
   const messages=(await this.db.query(`SELECT c.id,c.body,c.created_at,c.author_id=$2 mine,c.author_id IS NULL judge,CASE WHEN c.author_id IS NULL THEN 'Rental Trust' ELSE ${nameSQL('c.author_id')} END author FROM (SELECT * FROM chat_messages WHERE tenancy_id=$1 ORDER BY created_at DESC LIMIT 200) c ORDER BY c.created_at,c.id`,[tid,actor])).rows;
   const cases=(await this.db.query(`SELECT c.*,to_char(c.opened_on,'YYYY-MM-DD') opened_on,to_char(c.found_on,'YYYY-MM-DD') found_on,${nameSQL('c.claimant_id')} claimant,(SELECT count(*)::int FROM judge_files f WHERE f.case_id=c.id) files FROM judge_cases c WHERE c.tenancy_id=$1 ORDER BY c.created_at DESC`,[tid])).rows;
-  return {side:t.side,label:t.label,canWrite:!t.cancelled,messages,cases:cases.map(c=>({id:c.id,topic:c.topic,item:c.item,amount:c.amount_minor,statement:c.statement,claimant:c.claimant,mine:c.claimant_id===actor,deposit:!!c.deposit_id,answer:c.answer,answerText:c.answer_text,status:c.status,finding:c.finding,iAccepted:c.claimant_id===actor?c.claimant_accepted:c.other_accepted,theyAccepted:c.claimant_id===actor?c.other_accepted:c.claimant_accepted,final:c.final_minor,byPerson:!!c.decided_by,reason:c.decision_reason,files:c.files,answerBy:addDays(c.opened_on,ANSWER_DAYS),acceptBy:c.found_on&&addDays(c.found_on,ACCEPT_DAYS)}))};
+  const records=await this.homeRecords(this.db,tid),places=((records[1]||records[0])?.items||[]).filter((i:any)=>i.kind==='condition');places.sort((a:any,b:any)=>Number(b.condition==='damaged')-Number(a.condition==='damaged'));
+  return {side:t.side,label:t.label,canWrite:!t.cancelled,messages,items:places.map((i:any)=>i.label),cases:cases.map(c=>({id:c.id,photos:this.pair(records,c),topic:c.topic,item:c.item,amount:c.amount_minor,statement:c.statement,claimant:c.claimant,mine:c.claimant_id===actor,deposit:!!c.deposit_id,answer:c.answer,answerText:c.answer_text,status:c.status,finding:c.finding,iAccepted:c.claimant_id===actor?c.claimant_accepted:c.other_accepted,theyAccepted:c.claimant_id===actor?c.other_accepted:c.claimant_accepted,final:c.final_minor,byPerson:!!c.decided_by,reason:c.decision_reason,files:c.files,answerBy:addDays(c.opened_on,ANSWER_DAYS),acceptBy:c.found_on&&addDays(c.found_on,ACCEPT_DAYS)}))};
  }
  /** Threats, abuse and IC numbers are stopped before they reach the other person. Ordinary disagreement is always allowed. */
  async say(actor:string,tid:string,body:unknown){
@@ -101,8 +103,7 @@ export class JudgeService{
    reasons.push(owed?`The payment record shows ${ringgit(owed)} still unpaid.`:'The payment record shows no unpaid rent.');return {amount,strength:'strong',reasons,missing};
   }
   if(c.topic==='damage'||c.topic==='cleaning'){
-   const last=async(phase:string)=>(await tx.query('SELECT h.id,h.items,h.author_id FROM handovers h WHERE h.tenancy_id=$1 AND h.phase=$2 ORDER BY h.version DESC LIMIT 1',[t.id,phase])).rows[0];
-   const [before,after]=[await last('move_in'),await last('move_out')],same=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase(),item=(h:any)=>h?.items.find((i:any)=>i.kind==='condition'&&same(i.label,c.item));
+   const [before,after]=await this.homeRecords(tx,t.id),same=(a:string,b:string)=>a.trim().toLowerCase()===b.trim().toLowerCase(),item=(h:any)=>h?.items.find((i:any)=>i.kind==='condition'&&same(i.label,c.item));
    const was=item(before),now=item(after),reply=async(h:any,i:any)=>h&&i?(await tx.query('SELECT response FROM handover_responses WHERE handover_id=$1 AND item_id=$2 ORDER BY created_at DESC,id DESC LIMIT 1',[h.id,i.id])).rows[0]?.response:null;
    if(!was)missing.push(`A move-in record for “${c.item}”`);if(!now)missing.push(`A move-out record for “${c.item}”`);if(!priced.length)missing.push('A picture of a quotation or receipt that shows the price');
    if(!was||!now||was.condition==='not_checked'||now.condition==='not_checked'){reasons.push('There is no before-and-after record for this item, so nothing shows that it changed during the tenancy.');return {amount:0,strength:'none',reasons,missing}}
@@ -110,6 +111,7 @@ export class JudgeService{
    if(now.condition==='good'){reasons.push('The move-out record shows this item in good condition.');return {amount:0,strength:'strong',reasons,missing}}
    if(now.condition==='wear'){reasons.push('The move-out record shows wear, not damage. Normal wear is part of living in a home.');return {amount:0,strength:'strong',reasons,missing}}
    const [r0,r1]=[await reply(before,was),await reply(after,now)],disputed=r0==='disputed'||r1==='disputed';
+   if(was.photos?.length&&now.photos?.length)reasons.push('Photos of the same place at move-in and move-out are saved with the records.');
    // A record counts fully only when the other person wrote it or confirmed it.
    const shared=[before.author_id!==c.claimant_id||r0==='acknowledged',after.author_id!==c.claimant_id||r1==='acknowledged'].filter(Boolean).length;
    reasons.push(`The records show it ${was.condition==='good'?'in good condition':'worn'} at move-in and damaged at move-out.`);
@@ -128,6 +130,9 @@ export class JudgeService{
   }
   reasons.push('No fixed rule fits this kind of case, so a person should decide it.');return {amount:0,strength:'none',reasons,missing};
  }
+ private async homeRecords(tx:QueryPort,tid:string){return [await moveInFor(tx,tid),(await tx.query("SELECT id,items,author_id FROM handovers WHERE tenancy_id=$1 AND phase='move_out' ORDER BY version DESC LIMIT 1",[tid])).rows[0]]}
+ /** The photos both people can compare for a damage or cleaning case. */
+ private pair(records:any[],c:any){if(!['damage','cleaning'].includes(c.topic))return null;const [before,after]=records.map(h=>(h?.items.find((i:any)=>i.kind==='condition'&&i.label.trim().toLowerCase()===c.item.trim().toLowerCase())?.photos||[]).map((p:any)=>({id:p.id,at:p.at})));return before.length||after.length?{before,after}:null}
  private async find(tx:QueryPort,t:Tenancy,c:any){
   const f=await this.weigh(tx,t,c),person=c.topic==='other';
   await tx.query('UPDATE judge_cases SET status=$1,finding=$2,found_on=$3,claimant_accepted=false,other_accepted=false WHERE id=$4',[person?'person':'finding',JSON.stringify(f),this.today(),c.id]);
@@ -162,7 +167,8 @@ export class JudgeService{
  async queue(actor:string){
   if(!(await this.db.query('SELECT 1 FROM reviewer_grants WHERE user_id=$1',[actor])).rows.length)throw new DomainError(403,'Reviewer access required');
   for(const {tenancy_id} of (await this.db.query("SELECT DISTINCT tenancy_id FROM judge_cases WHERE status IN ('open','finding') LIMIT 200")).rows)await this.settle(tenancy_id);
-  return (await this.db.query(`SELECT c.id,c.topic,c.item,c.amount_minor amount,c.statement,c.answer,c.answer_text "answerText",c.finding,c.claimant_id=t.creator_id "fromLandlord",c.created_at FROM judge_cases c JOIN tenancies t ON t.id=c.tenancy_id WHERE c.status='person' AND ${this.outsideReviewer('$1')} ORDER BY c.created_at LIMIT 100`,[actor])).rows;
+  const rows=(await this.db.query(`SELECT c.id,c.tenancy_id tid,c.topic,c.item,c.amount_minor amount,c.statement,c.answer,c.answer_text "answerText",c.finding,c.claimant_id=t.creator_id "fromLandlord",c.created_at FROM judge_cases c JOIN tenancies t ON t.id=c.tenancy_id WHERE c.status='person' AND ${this.outsideReviewer('$1')} ORDER BY c.created_at LIMIT 100`,[actor])).rows;
+  return Promise.all(rows.map(async({tid,...c})=>({...c,photos:this.pair(await this.homeRecords(this.db,tid),c)})));
  }
  async decide(actor:string,cid:string,body:unknown){
   uuid.parse(cid);const x=z.object({amount:z.number({error:'Enter the amount'}).finite().min(0).max(100000),reason:z.string().trim().min(10,'Write a reason of at least 10 characters').max(1000)}).strict().parse(body);

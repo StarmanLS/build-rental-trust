@@ -83,6 +83,13 @@ test('HTTP renewals and agreement changes are for the two people only',async()=>
  const missing='00000000-0000-4000-8000-000000000000';for(const p of ['renewals','agreement-changes']){assert.equal((await post(`/api/v1/${p}/${missing}/answer`,{decision:'decline'},'none')).status,401);assert.equal((await post(`/api/v1/${p}/${missing}/answer`,{decision:'decline'},'other')).status,404)}
  assert.equal((await request(`/api/v1/agreement-changes/${missing}/pdf`,{actor:'other'})).status,404);
 });
+test('HTTP photo records and their pictures stay between the two people',async()=>{
+ const start=await post(`/api/v1/tenancies/${tid}/home-record`,{phase:'move_in',home:{type:'room',bedrooms:0,bathrooms:0,furnished:'none',balcony:false,yard:false}});assert.equal(start.status,201);const {id}=await start.json(),d=(await (await request(`/api/v1/tenancies/${tid}/home-record`)).json()).draft;
+ const png=(await sharp({create:{width:30,height:20,channels:3,background:'#8a6'}}).png().toBuffer()).toString('base64');assert.equal((await post(`/api/v1/handover-drafts/${id}/change`,{do:'photo',itemId:d.items[0].id,imageBase64:png})).status,200);
+ const photo=(await (await request(`/api/v1/tenancies/${tid}/home-record`)).json()).draft.items[0].photos[0].id,mine=await request(`/api/v1/handover-photos/${photo}/picture`);assert.equal(mine.status,200);assert.equal(mine.headers.get('content-type'),'image/jpeg');
+ for(const [actor,status] of [['none',401],['other',404]] as const){assert.equal((await request(`/api/v1/handover-photos/${photo}/picture`,{actor} as any)).status,status);assert.equal((await request(`/api/v1/tenancies/${tid}/home-record`,{actor} as any)).status,status)}
+ assert.equal((await post(`/api/v1/handover-drafts/${id}/share`,{agree:true})).status,422);assert.equal((await post(`/api/v1/handover-drafts/${id}/discard`,{})).status,200);
+});
 test('HTTP reviews: signed-out and unrelated people are refused, and an early review never leaks',async()=>{
  const url=`/api/v1/tenancies/${tid}/review`,answers=(keys:string[])=>Object.fromEntries(keys.map(k=>[k,4])),body={person:{answers:answers(['communication','repairs','agreement','described','deposit']),rentAgain:'yes',comment:'EARLYWORDS and calm.'},property:{answers:answers(topics.property.map(t=>t[0])),comment:''}};
  assert.equal((await post(url,body,'tenant')).status,409);await db.pg.query("UPDATE tenancies SET status='completed',closed_at=now() WHERE id=$1",[tid]);

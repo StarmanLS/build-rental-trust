@@ -62,6 +62,8 @@ test('stamping in MyTax: the answers are prepared, IC and tax numbers are not as
  await refused(()=>practice.record('tenant',tid,{reference:'L01D1213F4XJ001',stampedOn:'2026-01-05',imageBase64:image}),409);await agr.write('landlord',tid,defaults);await sign('tenant',tid);await sign('landlord',tid);
  const v=await practice.view('tenant',tid);assert.ok(v.signed);if(v.signed){assert.equal(v.estimate.total,20400);const form=JSON.stringify(v.form);assert.ok(!/\bIC\b|TIN/.test(form));for(const x of ['Full landlord','Full tenant','05/01/2026','31/12/2027','1400.00'])assert.ok(form.includes(x),x)}
  await refused(()=>practice.record('tenant',tid,{reference:'L01D1213F4XJ001',stampedOn:'2026-01-01',imageBase64:image}),422);const blurry=await practice.record('tenant',tid,{reference:'L01D1213F4XJ001',stampedOn:'2026-01-05',imageBase64:image});assert.equal(blurry.notes.length,2);
+  // The reader sometimes sees one zero as both an O and a zero. A number that is really different still needs a look.
+  {const a=await signed();words='Number LO01D1213F4XJ9O01 Duti RM 204.00';assert.equal((await practice.record('tenant',a,{reference:'L01D1213F4XJ901',stampedOn:'2026-01-05',imageBase64:image})).matches,true);const b=await signed();assert.equal((await practice.record('tenant',b,{reference:'L01D1213F4XJ801',stampedOn:'2026-01-05',imageBase64:image})).matches,false)}
  words='No. Adjudikasi: L01D1213F4XJ0O1 Duti RM 204.00';assert.deepEqual(await practice.record('tenant',tid,{reference:'L01D1213F4XJ001',stampedOn:'2026-01-05',imageBase64:image}),{matches:true,notes:[]});
  const other=await signed();await refused(()=>practice.record('tenant',other,{reference:'L01D1213F4XJ001',stampedOn:'2026-01-05',imageBase64:image}),409);
 });

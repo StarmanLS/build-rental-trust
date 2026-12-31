@@ -49,7 +49,7 @@ export class StampingService{
    if(x.stampedOn>this.today()||x.stampedOn<a.signedOn)throw new DomainError(422,'The stamping date must be from the signing date to today');
    if(s?.route==='agent'&&s.status!=='cancelled')throw new DomainError(409,'This agreement is already with the stamping agent');if(s?.details_match)throw new DomainError(409,'The stamping is already recorded');
    const {duty}=this.estimate(a,0),notes:string[]=[],amount=(duty/100).toFixed(2);
-   if(!plain(text).includes(plain(x.reference)))notes.push('The certificate number could not be found on the picture');
+   if(![text,text.replace(/O0|0O/g,'0')].some(t=>plain(t).includes(plain(x.reference))))notes.push('The certificate number could not be found on the picture');
    if(!text.replace(/[,\s]/g,'').includes(amount))notes.push(`The expected duty of RM ${amount} could not be found on the picture`);
    if((await tx.query('SELECT 1 FROM stampings WHERE reference=$1 AND agreement_id<>$2',[x.reference,a.id])).rows.length)throw new DomainError(409,'This certificate number is already used for another agreement');
    await tx.query(`INSERT INTO stampings(id,agreement_id,route,requested_by,status,reference,stamped_on,image_base64,details_match,notes) VALUES($1,$2,'self',$3,'stamped',$4,$5,$6,$7,$8)
