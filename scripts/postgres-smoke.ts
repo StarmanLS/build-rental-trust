@@ -1,5 +1,8 @@
 // Opt-in check against a dedicated PostgreSQL test database. No default database is used.
 import sharp from 'sharp';
+import {AgreementService} from '../server/agreements';
+import {defaults} from '../server/agreement-text';
+import {StampingService} from '../server/stamping';
 import {PaymentService} from '../server/payments';
 import {JudgeService} from '../server/judge';
 import {DepositService} from '../server/deposits';
@@ -68,12 +71,14 @@ try{
  }
  const target=(await reviews.mine('m')).aboutMe[0].id,replies=await Promise.allSettled([1,2].map(()=>reviews.reply('m',target,{body:'Thank you.'})));assert.equal(replies.filter(r=>r.status==='fulfilled').length,1);assert.ok((replies.find(r=>r.status==='rejected') as PromiseRejectedResult).reason instanceof DomainError);
  // Money: the same picture, bank reference, pay-in, acceptance and payout arriving together each count once.
- let today='2027-06-01',ref='';const clock=()=>today,read=async()=>({amount:200000,paidOn:'2027-01-02',reference:ref,text:'Recipient Owner Name',confidence:90,failed:false,by:'test'}),pay=new PaymentService(db.pg,clock,read),judge=new JudgeService(db.pg,clock,read),deposits=new DepositService(db.pg,judge,clock);
+ let today='2027-06-01',ref='';const clock=()=>today,read=async()=>({amount:200000,paidOn:'2027-01-02',reference:ref,text:'Recipient Owner Name',confidence:90,failed:false,by:'test'}),pay=new PaymentService(db.pg,clock,read),judge=new JudgeService(db.pg,clock,read),deposits=new DepositService(db.pg,judge,clock),agreements=new AgreementService(db.pg,clock),stamping=new StampingService(db.pg,agreements,null,true,clock);
  const picture=async(shade:number)=>({imageBase64:(await sharp({create:{width:20,height:20,channels:3,background:{r:shade,g:9,b:9}}}).png().toBuffer()).toString('base64')}),kept=(r:PromiseSettledResult<unknown>[])=>r.filter(x=>x.status==='fulfilled').length;
  for(const [round,t] of done.slice(0,8).entries()){
   await db.pg.query("UPDATE tenancies SET status='mutually_confirmed',closed_at=NULL WHERE id=$1",[t.id]);await pay.saveAccount('m',t.id,{payeeName:'Owner Name'});ref=`RACE-${1000+round}`;
   assert.equal(kept(await Promise.allSettled([1,2,3].map(async()=>pay.submit(t.tenant,t.id,await picture(10))))),1);
   ref=`RACE-${2000+round}`;await Promise.all([20,30].map(async n=>pay.submit(t.tenant,t.id,await picture(n))));assert.equal((await db.pg.query("SELECT 1 FROM payment_slips WHERE reference=$1 AND status='matched'",[ref])).rows.length,1);
+  await agreements.write('m',t.id,defaults);const a=(await agreements.view('m',t.id)).agreement!;await Promise.all(['m',t.tenant].map(id=>agreements.sign(id,a.id,{fullName:'Full Name',sha256:a.sha256,agree:true})));const both=(await agreements.view('m',t.id)).agreement!;assert.equal(both.status,'signed');assert.equal(both.signatures.length,2);
+  await Promise.allSettled(['m',t.tenant].map(id=>stamping.send({id,email:'x@example.invalid'},t.id,{copies:0,agree:true})));assert.equal((await db.pg.query('SELECT 1 FROM stampings s JOIN agreements a ON a.id=s.agreement_id WHERE a.tenancy_id=$1',[t.id])).rows.length,1);
   await deposits.propose('m',t.id,{plan:'1+1'});await deposits.respond(t.tenant,t.id,{accept:true,plan:'1+1'});assert.equal(kept(await Promise.allSettled([1,2].map(()=>deposits.payIn(t.tenant,t.id)))),1);
   await db.pg.query("UPDATE tenancies SET status='completed',closed_at='2027-06-01T04:00:00Z' WHERE id=$1",[t.id]);const c=await judge.open('m',t.id,{topic:'rent',item:'Unpaid rent',amount:500,statement:'Several months were not paid.'});await judge.answer(t.tenant,c.id,{answer:'disagree',text:'I believe it was paid.'});
   await Promise.all([judge.respond('m',c.id,{response:'accept'}),judge.respond(t.tenant,c.id,{response:'accept'})]);assert.equal((await db.pg.query('SELECT final_minor FROM judge_cases WHERE id=$1',[c.id])).rows[0].final_minor,50000);
@@ -81,7 +86,7 @@ try{
  }
  await db.pg.close();db=undefined;
  db=await openPostgres(scoped.toString());assert.equal((await db.pg.query('SELECT * FROM tenancies')).rows.length,31);
- console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews, slips, deposits and case answers, and reconnection passed.');
+ console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews, slips, deposits, case answers, signatures and stamping requests, and reconnection passed.');
 }finally{
  if(db)await db.pg.close();
  // Only the randomized schema created above is removed; never the supplied database or pre-existing schemas.
