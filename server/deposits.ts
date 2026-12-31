@@ -1,3 +1,4 @@
+import {useOf} from './agreement-text';
 import {randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import type {DatabasePort,QueryPort} from './db';
@@ -14,20 +15,22 @@ type Row={id:string,plan:Plan,total_minor:number,agency_name:string,agency_user_
 export class DepositService{
  constructor(private db:DatabasePort,private judge:JudgeService,private today:()=>string=malaysiaToday){}
  private async row(tx:QueryPort,tid:string):Promise<Row|undefined>{return (await tx.query("SELECT id,plan,total_minor,agency_name,agency_user_id,status,to_char(held_on,'YYYY-MM-DD') held_on,to_char(released_on,'YYYY-MM-DD') released_on,claims_waived_at,EXISTS(SELECT 1 FROM deposits o WHERE o.id=d.carried_from AND o.status='held') waits_for,(SELECT n.tenancy_id FROM deposits n JOIN tenancies t ON t.id=n.tenancy_id WHERE n.carried_from=d.id AND t.status IN ('mutually_confirmed','ending') AND n.status IN ('agreed','held')) moves_to FROM deposits d WHERE d.tenancy_id=$1",[tid])).rows[0]}
+ private async business(tx:QueryPort,tid:string){return useOf((await tx.query('SELECT p.kind FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.id=$1',[tid])).rows[0].kind)==='business'}
  private event(tx:QueryPort,tid:string,actor:string|null,action:string,detail:string){return tx.query('INSERT INTO events(id,tenancy_id,actor_id,action,detail) VALUES($1,$2,$3,$4,$5)',[randomUUID(),tid,actor,action,detail])}
  private shares(d:Row,to:string){const n=(p:number)=>d.held_on?interest(d.total_minor,p,d.held_on,to):0;return {tenant:n(interestShares.tenant),landlord:n(interestShares.landlord),agency:d.agency_name?n(interestShares.agency):0,platform:n(interestShares.platform)}}
  async view(actor:string,tid:string){
-  const t=await tenancyFor(this.db,actor,tid),before=(await this.db.query('SELECT o.tenancy_id FROM deposits d JOIN deposits o ON o.id=d.carried_from WHERE d.tenancy_id=$1',[tid])).rows[0];if(before)await this.settle(before.tenancy_id);await this.settle(tid);
-  const d=await this.row(this.db,tid),today=this.today();if(!d)return {side:t.side,label:t.label,rent:t.rent,canPropose:t.status==='mutually_confirmed',deposit:null};
+  const t=await tenancyFor(this.db,actor,tid),business=await this.business(this.db,tid),before=(await this.db.query('SELECT o.tenancy_id FROM deposits d JOIN deposits o ON o.id=d.carried_from WHERE d.tenancy_id=$1',[tid])).rows[0];if(before)await this.settle(before.tenancy_id);await this.settle(tid);
+  const d=await this.row(this.db,tid),today=this.today();if(!d)return {side:t.side,label:t.label,business,rent:t.rent,canPropose:t.status==='mutually_confirmed',deposit:null};
   const cases=(await this.db.query('SELECT id,item,amount_minor amount,status,final_minor final FROM judge_cases WHERE deposit_id=$1 ORDER BY created_at',[d.id])).rows,entries=(await this.db.query("SELECT kind,amount_minor amount,to_char(entry_on,'YYYY-MM-DD') \"on\" FROM deposit_entries WHERE deposit_id=$1 ORDER BY array_position(ARRAY['paid_in','moved_in','to_tenant','to_landlord','moved_on'],kind) NULLS LAST,array_position(ARRAY['interest_tenant','interest_landlord','interest_agency','interest_platform'],kind)",[d.id])).rows;
   const done=t.status==='completed',claimBy=done?addDays(t.closed!,CLAIM_DAYS):null,canClaim=done&&d.status==='held'&&!d.claims_waived_at&&today<=claimBy!;
-  return {side:t.side,label:t.label,rent:t.rent,canPropose:t.status==='mutually_confirmed'&&['proposed','declined'].includes(d.status),deposit:{plan:d.plan,total:d.total_minor,agencyName:d.agency_name,status:d.status,heldOn:d.held_on,releasedOn:d.released_on,completed:done,waitsForLastPeriod:d.waits_for,movesOn:!!d.moves_to,claimBy,canClaim,cases,entries,interest:this.shares(d,d.released_on||today)}};
+  return {side:t.side,label:t.label,business,rent:t.rent,canPropose:t.status==='mutually_confirmed'&&['proposed','declined'].includes(d.status),deposit:{plan:d.plan,total:d.total_minor,agencyName:d.agency_name,status:d.status,heldOn:d.held_on,releasedOn:d.released_on,completed:done,waitsForLastPeriod:d.waits_for,movesOn:!!d.moves_to,claimBy,canClaim,cases,entries,interest:this.shares(d,d.released_on||today)}};
  }
  async propose(actor:string,tid:string,body:unknown){
-  const x=z.object({plan:z.enum(['1+1','2+0.5']),agencyName:z.string().trim().max(100).default(''),agencyEmail:z.string().trim().toLowerCase().email().or(z.literal('')).default('')}).strict().parse(body);
+  const x=z.object({plan:z.enum(['1+1','2+0.5','3+1']),agencyName:z.string().trim().max(100).default(''),agencyEmail:z.string().trim().toLowerCase().email().or(z.literal('')).default('')}).strict().parse(body);
   if(x.agencyEmail&&!x.agencyName)throw new DomainError(422,'Enter the agency’s name');
   return this.db.transaction(async tx=>{
    const t=await tenancyFor(tx,actor,tid,true);if(t.side!=='landlord')throw new DomainError(403,'The landlord proposes the deposit');if(t.status!=='mutually_confirmed')throw new DomainError(409,'A deposit can be set up only for a confirmed tenancy');
+   if(x.plan==='3+1'&&!await this.business(tx,tid))throw new DomainError(422,'This deposit is only for shops, offices and warehouses');
    const old=await this.row(tx,tid);if(old&&!['proposed','declined'].includes(old.status))throw new DomainError(409,'This deposit is already agreed');
    let agency:string|null=null;if(x.agencyEmail){agency=(await tx.query('SELECT id FROM auth_user WHERE lower(email)=$1 AND email_verified',[x.agencyEmail])).rows[0]?.id;if(!agency||agency===t.tenantId)throw new DomainError(422,'No agency account uses that email')}
    await tx.query("INSERT INTO deposits(id,tenancy_id,plan,total_minor,agency_name,agency_user_id,status) VALUES($1,$2,$3,$4,$5,$6,'proposed') ON CONFLICT(tenancy_id) DO UPDATE SET plan=EXCLUDED.plan,total_minor=EXCLUDED.total_minor,agency_name=EXCLUDED.agency_name,agency_user_id=EXCLUDED.agency_user_id,status='proposed'",[randomUUID(),tid,x.plan,depositAmount(t.rent,x.plan),x.agencyName,agency]);
@@ -35,7 +38,7 @@ export class DepositService{
   });
  }
  async respond(actor:string,tid:string,body:unknown){
-  const x=z.object({accept:z.boolean(),plan:z.enum(['1+1','2+0.5'])}).strict().parse(body);
+  const x=z.object({accept:z.boolean(),plan:z.enum(['1+1','2+0.5','3+1'])}).strict().parse(body);
   return this.db.transaction(async tx=>{
    const t=await tenancyFor(tx,actor,tid,true),d=await this.row(tx,tid);if(t.side!=='tenant')throw new DomainError(403,'The tenant answers this proposal');if(d?.status!=='proposed'||t.status!=='mutually_confirmed')throw new DomainError(409,'There is no deposit proposal to answer');
    if(d.plan!==x.plan)throw new DomainError(409,'The proposal has changed. Reload and read it again.');

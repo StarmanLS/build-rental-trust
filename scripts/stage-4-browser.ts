@@ -13,7 +13,7 @@ import {addDays} from '../server/money-rules';
 import {launchOptions,openLandlord,testSignIn} from './browser-sign-in';
 if(!process.env.DATABASE_URL)throw new Error('Set DATABASE_URL to the disposable database the preview is using.');
 const origin='http://localhost:5199',out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/stage-4');await mkdir(out,{recursive:true});
-const width=Number(process.env.WIDTH||1280),home=`Rumah Deposit ${width} ${String(Date.now()).slice(-5)}`,today=malaysiaToday();
+const width=Number(process.env.WIDTH||1280),home=`Vista Mutiara ${width} ${String(Date.now()).slice(-5)}`,today=malaysiaToday();
 const db=await openPostgres(process.env.DATABASE_URL),svc=new RentalService(db.pg,origin),hand=new HandoverService(db.pg),who=async(email:string)=>(await db.pg.query('SELECT id,email FROM auth_user WHERE email=$1',[email])).rows[0];
 const aina=await who('manager@example.invalid'),daniel={...await who('tenant@example.invalid'),emailVerified:true};
 const browser=await chromium.launch(launchOptions),people:Record<string,Page>={},problems:string[]=[];
@@ -30,7 +30,7 @@ const pick=async(page:Page,label:string)=>{await page.locator('.tenancy-pick sel
 const go=async(page:Page,name:string,label=home)=>{await tab(page,name);await pick(page,label)};
 const click=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).first().click();
 try{
- const p=await svc.createProperty(aina.id,{label:home,address:`${width} Jalan Contoh, Kuala Lumpur`,kind:'Apartment',role:'owner'}),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:addDays(today,-3),endDate:addDays(today,361),rent:1500}),i=await svc.invite(aina.id,t.id,{email:daniel.email});
+ const p=await svc.createProperty(aina.id,{label:home,address:`${width} Jalan Ampang, Kuala Lumpur`,kind:'Apartment',role:'owner'}),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:addDays(today,-3),endDate:addDays(today,361),rent:1500}),i=await svc.invite(aina.id,t.id,{email:daniel.email});
  await svc.respond(daniel,i.id,{token:new URL(i.link).hash.slice(1),decision:'accept'});
  const [L,T]=await Promise.all([open('Aina','landlord'),open('Daniel','tenant')]);
  // The landlord sets the account and proposes a deposit; the tenant agrees and pays in.
@@ -60,8 +60,8 @@ try{
  await tab(T,'Reviews');const card=T.locator('.reviews .tenancy-card').filter({hasText:home});await card.getByRole('button',{name:'Write review'}).click();assert.equal(await card.locator('select[name^="property."]').count(),15);for(const s of await card.locator('.review-topics select').all())await s.selectOption('4');await card.getByLabel('Would you rent with them again?').selectOption('yes');await shot(T,'review-home-and-area');await card.getByRole('button',{name:'Save review'}).click();await T.getByText('Review saved.').waitFor();
  // The demo account, for each side.
  const [mei,farid,agency]=await Promise.all([open('Mei','tenant'),open('Farid','landlord'),open('Bright Homes','agent')]);
- await mei.getByRole('heading',{name:'From keys to reviews'}).waitFor();await mei.locator('.journey li').nth(7).waitFor();await shot(mei,'demo-tenant-overview');await go(mei,'Deposit','Lake House 12 (completed)');await mei.getByText('Returned to the tenant').waitFor();await shot(mei,'demo-tenant-deposit');await go(mei,'Chat','Garden View 3-5 (completed)');await mei.getByText('I agree to the full amount').waitFor();await shot(mei,'demo-tenant-chat');
- await go(farid,'Payments','Sunny Court 8-2');await farid.getByText('Why it needs a check').waitFor();await shot(farid,'demo-landlord-payments');await tab(agency,'Deposit');await agency.getByText('Deposits through your agency').waitFor();assert.equal(await agency.getByText('Mei').count(),0);await shot(agency,'demo-agency-deposits');
+ await mei.getByRole('heading',{name:'From keys to reviews'}).waitFor();await mei.locator('.journey li').nth(7).waitFor();await shot(mei,'demo-tenant-overview');await go(mei,'Deposit','UNA Residence 12-7 (completed)');await mei.getByText('Returned to the tenant').waitFor();await shot(mei,'demo-tenant-deposit');await go(mei,'Chat','Residensi Far East 3-5 (completed)');await mei.getByText('I agree to the full amount').waitFor();await shot(mei,'demo-tenant-chat');
+ await go(farid,'Payments','Vista Mutiara 8-2');await farid.getByText('Why it needs a check').waitFor();await shot(farid,'demo-landlord-payments');await tab(agency,'Deposit');await agency.getByText('Deposits through your agency').waitFor();assert.equal(await agency.getByText('Mei').count(),0);await shot(agency,'demo-agency-deposits');
  assert.deepEqual(problems,[]);console.log(`Stage 4 screens passed at ${width}px with ${n} screenshots.`);
 }catch(e){for(const [name,page] of Object.entries(people))await page.screenshot({path:join(process.env.FAILURE_DIR||out,`failure-${width}-${name.replace(' ','-')}.png`),fullPage:true}).catch(()=>{});await writeFile(join(process.env.FAILURE_DIR||out,`failure-${width}.txt`),String(e)+'\n'+problems.join('\n'));console.error(problems);throw e}
 finally{await browser.close();await db.pg.close()}

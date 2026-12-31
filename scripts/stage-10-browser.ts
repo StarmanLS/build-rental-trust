@@ -11,7 +11,7 @@ import {addMonths} from '../server/money-rules';
 import {launchOptions,openLandlord,testSignIn} from './browser-sign-in';
 if(!process.env.DATABASE_URL)throw new Error('Set DATABASE_URL to the disposable database the preview is using.');
 const origin='http://localhost:5199',out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/stage-10');await mkdir(out,{recursive:true});
-const width=Number(process.env.WIDTH||1280),tail=String(Date.now()).slice(-5),today=malaysiaToday(),label=`Rumah Baiki ${width} ${tail}`;
+const width=Number(process.env.WIDTH||1280),tail=String(Date.now()).slice(-5),today=malaysiaToday(),label=`Residensi Far East ${width} ${tail}`;
 const db=await openPostgres(process.env.DATABASE_URL),svc=new RentalService(db.pg,origin),who=async(email:string)=>(await db.pg.query('SELECT id,email FROM auth_user WHERE email=$1',[email])).rows[0];
 const aina=await who('manager@example.invalid'),daniel={...await who('tenant@example.invalid'),emailVerified:true};
 const browser=await chromium.launch(launchOptions),people:Record<string,Page>={},problems:string[]=[];
@@ -23,7 +23,7 @@ async function open(name:string,landlord:boolean){
 const click=(page:Page,name:string|RegExp)=>page.getByRole('button',{name,exact:typeof name==='string'}).first().click();
 const tab=async(page:Page,name:string)=>page.getByRole('navigation',{name:'Workspace navigation'}).getByRole('button',{name,exact:true}).click();
 try{
- const start=addMonths(today,1),p=await svc.createProperty(aina.id,{label,address:`${width} Jalan Contoh, Kuala Lumpur`,kind:'Apartment',role:'owner'}),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:start,endDate:addMonths(start,12),rent:900});await svc.invite(aina.id,t.id,{email:daniel.email});
+ const start=addMonths(today,1),p=await svc.createProperty(aina.id,{label,address:`${width} Jalan Ampang, Kuala Lumpur`,kind:'Apartment',role:'owner'}),t=await svc.createTenancy(aina.id,{propertyId:p.id,startDate:start,endDate:addMonths(start,12),rent:900});await svc.invite(aina.id,t.id,{email:daniel.email});
  const [L,T]=await Promise.all([open('Aina',true),open('Daniel',false)]);
  // The landlord asks. The tenant chooses what to show, and the preview follows each choice.
  await tab(L,'Tenancies');const row=L.locator('.received-passports article').filter({hasText:label});await row.getByRole('button',{name:'Ask for Passport'}).click();await row.getByText(/Not shared\. Asked on/).waitFor();await shot(L,'landlord-asks');

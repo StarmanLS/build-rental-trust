@@ -1,7 +1,9 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {choices,type Options} from '../server/agreement-text';
+import {EXTRA,choices,type Options} from '../server/agreement-text';
 import {NoTenancy,day,rm,toPicture,usePicked,useRecords,type Props} from './money-panels';
+import AgreementWriter from './agreement-writer';
+import {LegalNotes} from './agreement-own';
 import Icon from './ui-icon';
 const stamp=(s:string)=>s.replace(/^(\d{4}-\d{2}-\d{2}) (.*)$/,(_,d,t)=>`${day(d)}, ${t}`);
 const Choice=({name,label,value,set}:{name:keyof typeof choices,label:string,value:string,set:(v:string)=>void})=><label>{label}<select value={value} onChange={e=>set(e.target.value)}>{Object.entries(choices[name]).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>;
@@ -15,12 +17,13 @@ export default function AgreementPanel(p:Props){
   <div className="section-heading"><h2>Tenancy agreement</h2>{pick}</div>{r.messages}
   {!d?r.waiting:<>
    {!a&&writing!==id&&<div className="empty-state"><Icon name="file"/><h3>No agreement yet.</h3><p>{d.canWrite?'Answer a few questions and a plain-English agreement is written from this tenancy. Both of you read it and sign here.':d.side==='tenant'?'When the landlord sends the agreement, you can read it, ask for changes and sign it here.':'This tenancy has ended without an agreement written here.'}</p>{d.canWrite&&<button className="primary" onClick={()=>setWriting(id)}>Write the agreement</button>}</div>}
-   {d.canWrite&&writing===id&&<Writer key={id+(a?.version||0)} d={d} busy={r.busy} close={()=>setWriting('')} save={async o=>{if(await r.run(()=>p.api(`/tenancies/${id}/agreement`,o),(x:any)=>`Version ${x.version} sent. Both of you can now sign it.`))setWriting('')}}/>}
+   {d.canWrite&&writing===id&&<AgreementWriter key={id+(a?.version||0)} d={d} api={p.api} tid={id} busy={r.busy} close={()=>setWriting('')} save={async o=>{if(await r.run(()=>p.api(`/tenancies/${id}/agreement`,o),(x:any)=>`Version ${x.version} sent. Both of you can now sign it.`))setWriting('')}}/>}
    {a&&writing!==id&&<article className="tenancy-card">
     <div className="tenancy-main"><span className="record-icon"><Icon name="file"/></span><div><h3>Version {a.version}</h3><p>{a.signedOn?`Signed on ${day(a.signedOn)}`:`Sent on ${day(a.createdAt)}`}</p></div><span className={'badge '+badge![1]}>{badge![0]}</span></div>
     {a.changeNote&&a.status!=='signed'&&<div className="tenancy-note"><strong>Change asked for by the tenant</strong><p>{a.changeNote}</p></div>}
     {a.outdated&&<p className="tenancy-note">The deposit, bank account name or another detail changed after this version was sent. {d.side==='landlord'?'Send a new version to include it.':'The landlord can send a new version to include it.'}</p>}
     <details className="agreement-text" open={a.status!=='signed'}><summary>{a.status==='signed'?'Read the signed agreement':'Read the agreement'}</summary><ol>{a.body.clauses.map((c:any)=><li key={c.title}><strong>{c.title}</strong>{c.text.map((t:string,i:number)=><p key={i}>{t}</p>)}</li>)}</ol></details>
+    {a.status!=='signed'&&<LegalNotes use={d.use} text={(a.body.clauses.find((c:any)=>c.title===EXTRA)?.text||[]).join('\n')}/>}
     <ul className="signature-list">{(['landlord','tenant'] as const).map(side=>{const s=a.signatures.find((x:any)=>x.side===side);return <li key={side}><span>{side==='landlord'?'Landlord':'Tenant'}</span>{s?<><strong className="signature">{s.name}</strong><small>Signed {stamp(s.at)}</small></>:<small>Not signed yet</small>}</li>})}</ul>
     {d.canSign&&!a.changeNote&&!asking&&<form className="tenancy-form" onSubmit={sign}><h4>Sign this version</h4><label>Your full name, as on your IC<input name="fullName" required minLength={3} maxLength={100} autoComplete="name"/></label><label className="check-line"><input type="checkbox" name="agree" required/> I have read this version and agree to it.</label><button className="primary" disabled={r.busy}>Sign agreement</button><p>Do not type an IC number here. It is written by hand on the printed copy.</p></form>}
     {asking&&<form className="tenancy-form" onSubmit={ask}><label>What should change?<textarea name="note" required minLength={5} maxLength={1000} rows={3}/></label><div className="button-pair"><button type="button" className="secondary" onClick={()=>setAsking(false)}>Cancel</button><button className="primary" disabled={r.busy}>Send</button></div></form>}
@@ -30,17 +33,6 @@ export default function AgreementPanel(p:Props){
    {a?.status==='signed'&&<Changes key={'c'+a.id} tid={id} api={p.api} onChange={p.onChange}/>}
    {a?.status==='signed'&&<Stamping key={a.id} tid={id} api={p.api} onChange={p.onChange}/>}
   </>}<Renewal key={'r'+id} tid={id} api={p.api} onChange={p.onChange} setTid={p.setTid}/></section>;
-}
-function Writer({d,busy,save,close}:{d:any,busy:boolean,save:(o:Options)=>void,close:()=>void}){
- const [o,setO]=useState<Options>(d.options),set=(x:object)=>setO({...o,...x});
- return <form className="tenancy-form boxed agreement-form" onSubmit={e=>{e.preventDefault();save(o)}}><h4>{d.agreement?'New version':'A few questions'}</h4><p>The names, home, dates, rent and agreed deposit come from this tenancy.</p>
-  {d.needsOwnerName&&<label>Owner’s full name<input required minLength={3} maxLength={100} value={o.ownerName} onChange={e=>set({ownerName:e.target.value})}/></label>}
-  <div className="form-row"><Choice name="furnishing" label="Furniture" value={o.furnishing} set={furnishing=>set({furnishing})}/><Choice name="bills" label="Electricity, water and internet" value={o.bills} set={bills=>set({bills})}/></div>
-  <div className="form-row"><label>Small repairs the tenant pays, up to RM<input type="number" min={0} max={1000} step={1} required value={o.repairLimit} onChange={e=>set({repairLimit:e.target.valueAsNumber||0})}/></label><label>Most people living there<input type="number" min={1} max={12} step={1} required value={o.occupants} onChange={e=>set({occupants:e.target.valueAsNumber||1})}/></label></div>
-  <div className="form-row"><Choice name="pets" label="Pets" value={o.pets} set={pets=>set({pets})}/><Choice name="smoking" label="Smoking" value={o.smoking} set={smoking=>set({smoking})}/></div>
-  <div className="form-row"><label>Notice to end early<select value={o.noticeMonths} onChange={e=>set({noticeMonths:Number(e.target.value)})}>{[1,2,3].map(n=><option key={n} value={n}>{n} {n===1?'month':'months'}</option>)}</select></label><Choice name="dutyPayer" label="Who pays the stamp duty" value={o.dutyPayer} set={dutyPayer=>set({dutyPayer})}/></div>
-  <label>Extra terms (optional)<textarea rows={3} maxLength={1500} value={o.extra} onChange={e=>set({extra:e.target.value})}/></label>
-  <div className="button-pair"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy}>{busy?'Sending…':'Send to both of us'}</button></div></form>;
 }
 const states:Record<string,[string,string]>={sending:['Not sent yet','amber'],awaiting_payment:['Waiting for payment','amber'],processing:['Being stamped','amber'],needs_action:['The agent needs something','amber'],stamped:['Stamped','green'],cancelled:['Cancelled','neutral']};
 function Stamping({tid,api,onChange}:{tid:string,api:Props['api'],onChange:()=>void}){
@@ -80,15 +72,15 @@ function Changes({tid,api,onChange}:Part){
  async function send(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget);if(await r.run(()=>api(`/tenancies/${tid}/agreement-changes`,{items:o,extra:f.get('extra'),effectiveOn:f.get('effectiveOn'),fullName:f.get('fullName'),agree:f.get('agree')==='on'}),'Sent. It counts when the other person signs.')){setOpen(false);setO({})}}
  const answer=(c:any,body:object,done:string)=>r.run(()=>api(`/agreement-changes/${c.id}/answer`,body),done);
  return <div className="stamping"><div className="section-heading"><h2>Changes to the agreement</h2>{d.canPropose&&!open&&<button className="text-button" onClick={()=>setOpen(true)}>Offer a change</button>}</div>{r.messages}
-  {!d.changes.length&&!open&&<p className="muted">None. Rules such as pets or repairs can change later if you both sign.</p>}
+  {!d.changes.length&&!open&&<p className="muted">None. Rules such as repairs or bills can change later if you both sign.</p>}
   {d.changes.map((c:any)=><article className="tenancy-card" key={c.id}><div className="tenancy-main"><span className="record-icon"><Icon name="file"/></span><div><h3>Change {c.number}</h3><p>Starts on {day(c.effectiveOn)}</p></div><span className={'badge '+changeState[c.status][1]}>{changeState[c.status][0]}</span></div>
    <div className="tenancy-note">{c.body.clauses.slice(1,-1).flatMap((x:any)=>x.text).map((t:string,i:number)=><p key={i}>{t}</p>)}<p>The rent, the dates and every other term stay the same.</p></div>
    {c.open&&!c.mine&&<form className="tenancy-form" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);answer(c,{decision:'sign',fullName:f.get('fullName'),sha256:c.sha256,agree:f.get('agree')==='on'},'Both people have signed this change.')}}><Sign/><div className="button-pair"><button type="button" className="secondary" disabled={r.busy} onClick={()=>answer(c,{decision:'decline'},'Declined. The agreement stays as it was.')}>Decline</button><button className="primary" disabled={r.busy}>Sign change</button></div></form>}
    <div className="tenancy-actions"><a className="text-button" href={`/api/v1/agreement-changes/${c.id}/pdf`}>Download change</a>{c.open&&c.mine&&<button className="text-button" disabled={r.busy} onClick={()=>answer(c,{decision:'withdraw'},'Withdrawn. The agreement stays as it was.')}>Withdraw</button>}</div></article>)}
   {open&&<form className="tenancy-form boxed agreement-form" onSubmit={send}><h4>Offer a change</h4><p>To change the rent or the dates, offer a renewal below.</p>
-   <div className="form-row"><Choice name="pets" label="Pets" value={v.pets} set={pets=>set({pets} as any)}/><Choice name="smoking" label="Smoking" value={v.smoking} set={smoking=>set({smoking} as any)}/></div>
-   <div className="form-row"><label>Small repairs the tenant pays, up to RM<input type="number" min={0} max={1000} step={1} required value={v.repairLimit} onChange={e=>set({repairLimit:e.target.valueAsNumber||0})}/></label><label>Most people living there<input type="number" min={1} max={12} step={1} required value={v.occupants} onChange={e=>set({occupants:e.target.valueAsNumber||1})}/></label></div>
-   <div className="form-row"><Choice name="bills" label="Electricity, water and internet" value={v.bills} set={bills=>set({bills} as any)}/><label>Notice to end early<select value={v.noticeMonths} onChange={e=>set({noticeMonths:Number(e.target.value)})}>{[1,2,3].map(n=><option key={n} value={n}>{n} {n===1?'month':'months'}</option>)}</select></label></div>
+   {d.use==='home'&&<div className="form-row"><Choice name="pets" label="Pets" value={v.pets} set={pets=>set({pets} as any)}/><Choice name="smoking" label="Smoking" value={v.smoking} set={smoking=>set({smoking} as any)}/></div>}
+   <div className="form-row"><label>Small repairs the tenant pays, up to RM<input type="number" min={0} max={1000} step={1} required value={v.repairLimit} onChange={e=>set({repairLimit:e.target.valueAsNumber||0})}/></label>{d.use==='home'&&<label>Most people living there<input type="number" min={1} max={12} step={1} required value={v.occupants} onChange={e=>set({occupants:e.target.valueAsNumber||1})}/></label>}</div>
+   <div className="form-row"><Choice name="bills" label="Electricity, water and internet" value={v.bills} set={bills=>set({bills} as any)}/><label>Notice to end early<select value={v.noticeMonths} onChange={e=>set({noticeMonths:Number(e.target.value)})}>{[1,2,3,4,5,6].map(n=><option key={n} value={n}>{n} {n===1?'month':'months'}</option>)}</select></label></div>
    <label>Anything else (optional)<textarea name="extra" rows={3} maxLength={1000}/></label><label>Starts on<input name="effectiveOn" type="date" required min={d.today} max={d.last} defaultValue={d.today}/></label><Sign/>
    <div className="button-pair"><button type="button" className="secondary" onClick={()=>{setOpen(false);setO({})}}>Cancel</button><button className="primary" disabled={r.busy}>Sign and send</button></div></form>}
   <p className="evidence-note"><Icon name="shield"/> A signed change may need its own stamp. Ask LHDN before you rely on it.</p></div>;

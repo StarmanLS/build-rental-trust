@@ -20,7 +20,8 @@ The percentage in each update is finished items divided by all items. An item co
 | 14 | Rental Passport and controlled sharing | Done |
 | 15 | One full run, from new home to passport, checked as every person | Done |
 | 16 | MVP proposal for next week | Done |
+| 17 | Agreements for homes and businesses, own rules with a legal check, favourites, real building photos | Done |
 
-The owner added items 11 and 12 on 31 December 2026. Each remaining feature starts with a look at 15 other products.
+The owner added items 11, 12 and 17 on 31 December 2026. Each remaining feature starts with a look at 15 other products.
 
 Outside the MVP, because each needs a partner or approval the owner does not have yet: a lawyer's review, a bank or trustee for real deposits, a stamping agent account, WhatsApp Business, live AI, MyDigital ID and hosting.

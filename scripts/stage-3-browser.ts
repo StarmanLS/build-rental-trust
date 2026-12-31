@@ -9,7 +9,7 @@ import {RentalService} from '../server/domain';
 import {launchOptions,openLandlord,testSignIn} from './browser-sign-in';
 if(!process.env.DATABASE_URL)throw new Error('Set DATABASE_URL to the disposable database the preview is using.');
 const origin='http://localhost:5199',out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/stage-3');await mkdir(out,{recursive:true});
-const width=Number(process.env.WIDTH||1280),home=`Rumah Ulasan ${width} ${String(Date.now()).slice(-5)}`,words=`Quick replies, ${String(Date.now()).slice(-6).replace(/\d/g,d=>'abcdefghij'[+d])}.`;
+const width=Number(process.env.WIDTH||1280),home=`Taman Miharja ${width} ${String(Date.now()).slice(-5)}`,words=`Quick replies, ${String(Date.now()).slice(-6).replace(/\d/g,d=>'abcdefghij'[+d])}.`;
 const db=await openPostgres(process.env.DATABASE_URL),svc=new RentalService(db.pg,origin),who=async(email:string)=>(await db.pg.query('SELECT id,email FROM auth_user WHERE email=$1',[email])).rows[0];
 const aina=await who('manager@example.invalid'),daniel={...await who('tenant@example.invalid'),emailVerified:true};
 const browser=await chromium.launch(launchOptions),page=await (await browser.newContext({viewport:{width,height:900}})).newPage();page.setDefaultTimeout(12000);
