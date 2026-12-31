@@ -11,9 +11,8 @@
 
 ## To build
 
-1. Colour and look, reviewed on every screen.
-2. Repairs.
-3. Rental Passport and controlled sharing.
-4. Hosting, which WhatsApp and automatic stamping need.
+1. Repairs.
+2. Rental Passport and controlled sharing.
+3. Hosting, which WhatsApp and automatic stamping need.
 
 The full list and its percentage are in `docs/MVP-PLAN.md`.
