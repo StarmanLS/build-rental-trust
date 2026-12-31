@@ -2,6 +2,8 @@
 
 Checkpoint 0009 · 24 November 2026. M1.2B local claimant/reviewer/photo workflows browser verified; production verification and storage remain PARTIAL.
 
+Stage 2 · 31 December 2026. Trust gate defects closed and the tenancy lifecycle built, on local synthetic data. MB-10-007 to MB-10-015 moved from NOT STARTED to PARTIAL. See `docs/reports/stage-2/REPORT.md`.
+
 Stage 1 · 31 December 2026. MyDigital ID sign-in works through a local test provider. Seven IDs moved from NOT STARTED to PARTIAL (MB-03-007, MB-07-002, MB-07-005, MB-07-006, MB-08-001, MB-31-001, MB-31-003). Identity verification stays NOT STARTED. See `docs/reports/stage-1/REPORT.md`.
 
 Canonical machine register: `../rental-trust-research/development-plan/requirements.json`. The table retains all 839 existing unique identifiers. This mixed-granularity register includes section contracts and listed clauses; a section contract is not separate completion credit for its child clauses. No ID was added or removed. Prompt 008 moved 20 existing IDs from NOT STARTED to PARTIAL: MB-08-003, MB-08-004, MB-08-005, MB-08-006, MB-08-007, MB-08-008, MB-08-009, MB-08-010, MB-08-011, MB-09-005, MB-09-006, MB-09-007, MB-09-008, MB-09-010, MB-09-012, MB-09-013, MB-09-014, MB-09-015, MB-09-017, MB-09-018. The local workflow implements parts of these contracts, but scanning, independent identity checks, live Maps, production storage remain open. Prompt 009 completed the local Chrome upload/review/photo acceptance path without changing broad status categories.
@@ -187,15 +189,15 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-10-004 | Agent, where applicable | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-10-005 | Agreement | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-10-006 | Rental period | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-007 | Draft | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-008 | Invitation sent | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-009 | Pending confirmation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-010 | Verification required | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-011 | Active | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-012 | Ending | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-013 | Completed | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-014 | Disputed | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-10-015 | Cancelled | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-10-007 | Draft | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Creator edits or cancels a draft; version increases; local synthetic data only |
+| MB-10-008 | Invitation sent | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Existing invitation, now revoked by cancelling and refused after a change of terms; local synthetic data only |
+| MB-10-009 | Pending confirmation | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Requests on a confirmed tenancy show as awaiting response until the other person answers; local synthetic data only |
+| MB-10-010 | Verification required | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Property claim checks exist; a tenancy is not held for independent verification; local synthetic data only |
+| MB-10-011 | Active | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Calculated from the start date in Malaysia time; local synthetic data only |
+| MB-10-012 | Ending | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Both people agree an earlier end date; local synthetic data only |
+| MB-10-013 | Completed | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Both people confirm on or after the end date; local synthetic data only |
+| MB-10-014 | Disputed | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Separate open or resolved record; state and access unchanged; local synthetic data only |
+| MB-10-015 | Cancelled | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Draft at once; confirmed only with agreement before the start date; local synthetic data only |
 | MB-11 | Full section contract, including all prose constraints; see source lines 438–532 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
 | MB-11-001 | Negativity bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-11-002 | Selection bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
