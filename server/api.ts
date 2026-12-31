@@ -6,6 +6,7 @@ import {RentalService,DomainError} from './domain';
 import {EvidenceService} from './evidence';
 import {HandoverService} from './handover';
 import {PropertyVerificationService} from './property-verification';
+import {LifecycleService} from './lifecycle';
 import {mapsConfig} from './maps';
 import {ContactEmailService} from './identity-accounts';
 import type {IdentityConfig} from './identity-config';
@@ -14,7 +15,7 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),lifecycle=new LifecycleService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
 server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
@@ -40,7 +41,10 @@ server.use('/api/v1',async(req:any,res:any)=>{
  const user=session.user;
  if(req.path==='/dashboard'&&req.method==='GET')return res.json({...await service.dashboard(user),reviewer:await propertyReview.isReviewer(user.id),user});
  if(req.path==='/property-reviews'&&req.method==='GET')return res.json(await propertyReview.listQueue(user.id));
- let pv=req.path.match(/^\/properties\/([^/]+)\/verification$/);
+ if(req.path==='/location-reviews'&&req.method==='GET')return res.json(await propertyReview.listLocationQueue(user.id));
+ let pv=req.path.match(/^\/properties\/([^/]+)\/location-decision$/);
+ if(pv&&req.method==='POST')return res.json(await propertyReview.decideLocation(user.id,pv[1],req.body));
+ pv=req.path.match(/^\/properties\/([^/]+)\/verification$/);
  if(pv&&req.method==='GET')return res.json(await propertyReview.details(user.id,pv[1]));
  if(pv&&req.method==='POST')return res.json(await propertyReview.saveRelationship(user.id,pv[1],req.body));
  pv=req.path.match(/^\/properties\/([^/]+)\/verification\/submit$/);
@@ -68,6 +72,17 @@ server.use('/api/v1',async(req:any,res:any)=>{
  const listingHistoryMatch=req.path.match(/^\/properties\/([^/]+)\/location-history$/);if(listingHistoryMatch&&req.method==='GET')return res.json(await service.listingHistory(user.id,listingHistoryMatch[1]));
  const propertyLocationMatch=req.path.match(/^\/properties\/([^/]+)\/location$/);if(propertyLocationMatch&&req.method==='POST')return res.json(await service.confirmLocation(user.id,propertyLocationMatch[1],req.body));
  if(req.path==='/tenancies'&&req.method==='POST')return res.status(201).json(await service.createTenancy(user.id,req.body));
+ const change=req.path.match(/^\/(tenancies|proposals|disputes)\/([^/]+)\/(terms|cancel|proposals|disputes|respond|withdraw|resolve)$/);
+ if(change&&req.method==='POST'){
+  const [,kind,cid,action]=change;
+  if(kind==='tenancies'&&action==='terms')return res.json(await lifecycle.editTerms(user.id,cid,req.body));
+  if(kind==='tenancies'&&action==='cancel')return res.json(await lifecycle.cancelDraft(user.id,cid));
+  if(kind==='tenancies'&&action==='proposals')return res.status(201).json(await lifecycle.propose(user.id,cid,req.body));
+  if(kind==='tenancies'&&action==='disputes')return res.status(201).json(await lifecycle.openDispute(user.id,cid,req.body));
+  if(kind==='proposals'&&action==='respond')return res.json(await lifecycle.respond(user.id,cid,req.body));
+  if(kind==='proposals'&&action==='withdraw')return res.json(await lifecycle.withdraw(user.id,cid));
+  if(kind==='disputes'&&action==='resolve')return res.json(await lifecycle.resolveDispute(user.id,cid,req.body));
+ }
  let hm=req.path.match(/^\/tenancies\/([^/]+)\/handovers$/);
  if(hm&&req.method==='GET')return res.json(await handover.list(user.id,hm[1]));
  if(hm&&req.method==='POST')return res.status(201).json(await handover.create(user.id,hm[1],req.body));
