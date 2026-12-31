@@ -1,0 +1,1 @@
+{"name":"rental-trust-link","private":true,"type":"module","description":"Builds the whole app as one page that runs in a browser. Uses the app's own packages, plus these.","scripts":{"build":"node build.mjs","serve":"node serve.cjs 4600"},"dependencies":{"buffer":"6.0.3","pdfjs-dist":"4.10.38"}}

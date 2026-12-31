@@ -3,6 +3,7 @@ import type {ReactNode} from 'react';
 const art:Record<string,ReactNode>={
  Overview:<><path d="M6 15 16 6l10 9v11H6Z" fill="#ffd9dc"/><path d="m3.500 16L16 5l12.500 11" stroke="#ef4e60" strokeWidth="3"/><rect x="13" y="17" width="6" height="9" rx="1" fill="#ef4e60"/></>,
  Properties:<><rect x="5" y="7" width="12" height="20" rx="2" fill="#7fb6d6"/><rect x="17" y="13" width="10" height="14" rx="2" fill="#cfe5f1"/><path d="M8.500 12h2m3 0h1M8.500 16h2m3 0h1M8.500 20h2m3 0h1M20.500 17h3m-3 4h3" stroke="#2f6d92" strokeWidth="1.800"/></>,
+ Homes:<><circle cx="14" cy="14" r="9.500" fill="#ffd9dc"/><path d="M9 14.500 14 10l5 4.500V19H9Z" fill="#ef4e60"/><circle cx="14" cy="14" r="9.500" stroke="#ef4e60" strokeWidth="2.500"/><path d="m21.500 21.500 6 6" stroke="#f5bd4f" strokeWidth="4"/></>,
  Viewings:<><path d="M3 16s5-8 13-8 13 8 13 8-5 8-13 8S3 16 3 16Z" fill="#dcecf5"/><circle cx="16" cy="16" r="5.500" fill="#3c84ad"/><circle cx="18" cy="14" r="1.700" fill="#fff"/></>,
  Tenancies:<><circle cx="11" cy="12" r="6.500" fill="#f5bd4f"/><circle cx="11" cy="12" r="2.500" fill="#fff"/><path d="m15.500 16.500 10 10m-4-4 3.500-3.500" stroke="#d9982a" strokeWidth="3.200"/></>,
  Payments:<><rect x="4" y="8" width="24" height="17" rx="4" fill="#ef4e60"/><path d="M4 13h24" stroke="#a92a3b" strokeWidth="3.500"/><rect x="8" y="18.500" width="7" height="2.500" rx="1" fill="#ffd9dc"/></>,

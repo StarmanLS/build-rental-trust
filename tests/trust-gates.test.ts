@@ -6,6 +6,7 @@ import {join} from 'node:path';
 import sharp from 'sharp';
 import {openDatabase} from '../server/db';
 import {RentalService} from '../server/domain';
+import {HomeSearchService} from '../server/homes';
 import {PropertyVerificationService} from '../server/property-verification';
 // Each defect here was reproduced by an independent review before Stage 2.
 let db:Awaited<ReturnType<typeof openDatabase>>,svc:RentalService,review:PropertyVerificationService,path:string,unit=0;
@@ -24,7 +25,8 @@ async function listed(){
  await evidence(p.id,'land_title');await review.submit('owner',p.id);await decide(p.id,'ownership');await decide(p.id,'rental_authority');
  return {pid:p.id,listing};
 }
-async function published(){const x=await listed();await svc.confirmLocation('owner',x.pid,{...pin,placeId:`place-${10000+unit}`});await svc.changeListingStatus('owner',x.pid,{status:'published'});return x}
+const outside=async(pid:string)=>review.uploadPhoto('owner',pid,{filename:'outside.png',roomArea:'Outside',contentBase64:(await sharp({create:{width:20,height:20,channels:3,background:{r:unit,g:90,b:120}}}).png().toBuffer()).toString('base64'),syntheticOnly:true});
+async function published(){const x=await listed();await outside(x.pid);await svc.confirmLocation('owner',x.pid,{...pin,placeId:`place-${10000+unit}`});await svc.changeListingStatus('owner',x.pid,{status:'published'});return x}
 
 test('A1: a new address, unit or building resets every review and pauses the listing',async()=>{
  for(const change of [{address:'9 Jalan Berbeza, Shah Alam'},{unitDetails:'Z-99'},{buildingDetails:'Tower B'}]){
@@ -74,7 +76,7 @@ test('A3: a flagged location reaches the reviewer with its warnings, places and 
  await assert.rejects(()=>(review as any).listLocationQueue('other'),/Reviewer access/);assert.ok((await state(pid)).location_warnings.length);
 });
 test('A3: confirm unlocks publishing; a later pin starts the check again',async()=>{
- const {pid}=await flagged();await assert.rejects(()=>svc.changeListingStatus('owner',pid,{status:'published'}),/location/i);const rev=(await queue()).find(r=>r.property_id===pid).location_revision;
+ const {pid}=await flagged();await outside(pid);await assert.rejects(()=>svc.changeListingStatus('owner',pid,{status:'published'}),/location/i);const rev=(await queue()).find(r=>r.property_id===pid).location_revision;
  await assert.rejects(()=>locate('other',pid,'confirmed',rev),/Reviewer access/);await assert.rejects(()=>locate('reviewer',pid,'confirmed',rev,'short'));await assert.rejects(()=>locate('reviewer',pid,'confirmed',rev-1),/changed since you opened/);
  await locate('reviewer',pid,'confirmed',rev);assert.equal((await state(pid)).location_status,'evidence_confirmed');await svc.changeListingStatus('owner',pid,{status:'published'});
  await svc.confirmLocation('owner',pid,{...pin,placeId:`place-${20000+unit}`});const row=await state(pid);assert.equal(row.location_status,'under_review');assert.equal(row.listing_status,'paused');
@@ -93,7 +95,7 @@ test('A4: published listings carry current photos, cover first, readable only wh
  const {pid}=await published();const add=async(color:string)=>(await review.uploadPhoto('owner',pid,{filename:'room.png',roomArea:'Room',contentBase64:(await sharp({create:{width:20,height:20,channels:3,background:color}}).png().toBuffer()).toString('base64'),syntheticOnly:true})).id as string;
  const [a,b,stale,removed]=[await add('#111111'),await add('#222222'),await add('#333333'),await add('#444444')];
  await review.photoAction('owner',b,{action:'cover'});await review.photoAction('owner',stale,{action:'stale'});await review.photoAction('owner',removed,{action:'remove'});
- const row=(await svc.publishedListings()).find((l:any)=>l.id===pid);assert.deepEqual(row.photos.map((p:any)=>p.id),[b,a]);assert.ok(!('photo_urls' in row));
+ const row=(await new HomeSearchService(db.pg).list('other')).find((l:any)=>l.id===pid);assert.deepEqual(row.photos.map((p:any)=>p.id).filter((id:string)=>[a,b,stale,removed].includes(id)),[b,a]);assert.ok(!('photo_urls' in row));
  assert.ok((await review.photoBytes('other',a)).bytes.length);for(const id of [stale,removed])await assert.rejects(()=>review.photoBytes('other',id));
  for(const status of ['paused','withdrawn']){await svc.changeListingStatus('owner',pid,{status});await assert.rejects(()=>review.photoBytes('other',a));assert.ok((await review.photoBytes('owner',a)).bytes.length)}
 });

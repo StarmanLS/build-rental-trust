@@ -27,7 +27,7 @@ try{
  // An agent with a missing document.
  await landlord();await button('Properties').click();await button(/Add a property/).first().click();
  await page.getByLabel('Property name and unit').fill(home);await page.getByLabel('Property address').fill(address);await page.getByLabel('Your relationship').selectOption('registered_agent');await button(/Save and continue/).click();
- await page.getByRole('heading',{name:/Listing details/}).waitFor();
+ await page.getByRole('heading',{name:/^Listing ·/}).waitFor();
  for(const [label,value] of [['Unit details','B-01'],['Monthly rent (MYR)','2100'],['Security deposit (MYR)','4200'],['Bedrooms','2'],['Bathrooms','1'],['Floor area (m²)','70'],['Occupancy capacity','4'],['Available from',later(30)],['Minimum tenancy (months)','12'],['Property description','A fictional home used for the browser check.']])await page.getByLabel(label,{exact:true}).fill(value);
  await page.getByLabel('Furnishing').selectOption('unfurnished');await button('Save listing draft').click();await page.getByText(/Draft saved/).waitFor();await button('Close dialog').click();
  await openCard('Verification & photos');await addEvidence('agent_registration');await page.getByText('Still needed').waitFor();assert.ok(await button('Submit for review').isDisabled());await page.locator('.document-checklist').scrollIntoViewIfNeeded();await shot('agent-missing-document');
@@ -39,7 +39,7 @@ try{
  await reviewer();const flagged=page.locator('.location-review').filter({has:page.getByRole('heading',{name:home})});await flagged.getByText('Entered address differs from the selected place').waitFor();await flagged.scrollIntoViewIfNeeded();await shot('flagged-location');
  await flagged.getByLabel('Reason').fill('Matched to the building on the supplied letter.');await button('Save location decision',flagged).click();await page.getByText(`Decision saved for ${home}.`).waitFor();await flagged.waitFor({state:'detached'});await signOut();
  // Changing the address warns first, then resets the review.
- await landlord();await openCard('Edit listing');await page.getByLabel('Full address').fill(address.replace('Jalan Uji','Jalan Baru'));await button('Save listing draft').click();await page.getByText('This property will need to be reviewed again.').waitFor();await page.locator('.listing-confirm').scrollIntoViewIfNeeded();await shot('address-change-warning');
+ await landlord();await openCard('Edit listing');await page.getByRole('tab',{name:'Details'}).click();await page.getByLabel('Full address').fill(address.replace('Jalan Uji','Jalan Baru'));await button('Save listing draft').click();await page.getByText('This property will need to be reviewed again.').waitFor();await page.locator('.listing-confirm').scrollIntoViewIfNeeded();await shot('address-change-warning');
  await button('Keep editing').click();await button('Save listing draft').click();await button('Save and review again').click();await page.getByText(/needs to be reviewed again before/).waitFor();await button('Close dialog').click();
  await openCard('Verification & photos');await page.getByText(new RegExp(`For B-01, ${address}`)).waitFor();assert.equal(await page.locator('.verification-status').filter({hasText:'Rental authority'}).locator('strong').innerText(),'Not Started');await button('Close dialog').click();
  // Draft, edit, invite, confirm.

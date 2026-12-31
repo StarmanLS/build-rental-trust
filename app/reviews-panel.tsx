@@ -86,13 +86,15 @@ export default function ReviewsPanel({role,api,onChange}:{role:string,api:Api,on
  </section>;
 }
 /** What a tenant can read about the landlord who invited them, before deciding. */
+/** Published reviews, as anyone outside those tenancies reads them. */
+export function ReviewList({rows}:{rows:any[]}){return <>{rows.map((r:any)=><article className="tenancy-card" key={r.id}><div className="review-body"><h3>{r.author}</h3><p className="muted">{aboutName(r)} · {month(r.publishedAt)}{r.beingChecked&&' · Being checked'}</p><Answers r={r}/>{r.comment&&<blockquote>{r.comment}</blockquote>}{r.linkedRecord&&<p className="muted">Linked to a tenancy record</p>}{r.reply&&<div className="review-reply"><strong>Reply</strong><p>{r.reply.body}</p></div>}</div></article>)}</>}
 export function InviterReviews({invitationId,api}:{invitationId:string,api:Api}){
  const [data,setData]=useState<any>(null),[error,setError]=useState(false),[open,setOpen]=useState(false);
  useEffect(()=>{setError(false);api(`/invitations/${invitationId}/reviews`).then(setData,()=>setError(true))},[invitationId]);
  if(error)return <p className="muted">Reviews could not be loaded.</p>;if(!data)return <p className="muted" role="status">Loading reviews…</p>;
  const rows=[...data.landlord.reviews,...data.property.reviews,...data.area.reviews],n=rows.length;
  if(!n)return <p className="muted">{data.name}: {data.completed?'no published reviews yet':'no completed rentals yet'}. This is normal for new users.</p>;
- return <div className="inviter-reviews"><button className="text-button" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Hide reviews':`Read ${n} ${n===1?'review':'reviews'} of ${data.name} and this property`}</button>{open&&<><div className="review-summaries"><Summary s={data.landlord.summary} title={data.name}/><Summary s={data.property.summary} title="This property"/><Summary s={data.area.summary} title="Surrounding area"/></div>{rows.map((r:any)=><article className="tenancy-card" key={r.id}><div className="review-body"><h3>{r.author}</h3><p className="muted">{aboutName(r)} · {month(r.publishedAt)}{r.beingChecked&&' · Being checked'}</p><Answers r={r}/>{r.comment&&<blockquote>{r.comment}</blockquote>}{r.linkedRecord&&<p className="muted">Linked to a tenancy record</p>}{r.reply&&<div className="review-reply"><strong>Reply</strong><p>{r.reply.body}</p></div>}</div></article>)}</>}</div>;
+ return <div className="inviter-reviews"><button className="text-button" aria-expanded={open} onClick={()=>setOpen(!open)}>{open?'Hide reviews':`Read ${n} ${n===1?'review':'reviews'} of ${data.name} and this property`}</button>{open&&<><div className="review-summaries"><Summary s={data.landlord.summary} title={data.name}/><Summary s={data.property.summary} title="This property"/><Summary s={data.area.summary} title="Surrounding area"/></div><ReviewList rows={rows}/></>}</div>;
 }
 export function ModerationQueue({api}:{api:Api}){
  const [rows,setRows]=useState<any[]|null>(null),[error,setError]=useState(''),[notice,setNotice]=useState(''),[busy,setBusy]=useState(false),[outcome,setOutcome]=useState<Record<string,string>>({});

@@ -26,6 +26,8 @@ const parts:[string,string][]=[
  ['Your replies to reviews','SELECT y.body reply,y.status,y.created_at written FROM review_replies y WHERE y.author_id=$1 ORDER BY y.created_at'],
  ['Passport shares and your consent',`SELECT s.recipient,s.purpose,s.sections,s.created_at shared,s.expires_at ends,s.revoked_at stopped,CASE WHEN s.accepted_at IS NOT NULL THEN ${nameSQL('s.viewer_id')} END viewer,(SELECT json_agg(to_char(v.viewed_at AT TIME ZONE 'Asia/Kuala_Lumpur','YYYY-MM-DD HH24:MI') ORDER BY v.viewed_at) FROM passport_views v WHERE v.share_id=s.id) views FROM passport_shares s WHERE s.tenant_id=$1 ORDER BY s.created_at`],
  ['Passports you opened',`SELECT ${nameSQL('s.tenant_id')} tenant,s.purpose,v.viewed_at FROM passport_views v JOIN passport_shares s ON s.id=v.share_id WHERE v.viewer_id=$1 ORDER BY v.viewed_at`],
+ ['Homes you saved','SELECT p.kind,s.created_at saved FROM saved_homes s JOIN properties p ON p.id=s.property_id WHERE s.user_id=$1 ORDER BY s.created_at'],
+ ['Homes you reported','SELECT p.kind,r.reason,r.note,r.status,r.created_at reported FROM listing_reports r JOIN properties p ON p.id=r.property_id WHERE r.reporter_id=$1 ORDER BY r.created_at'],
  ['Your activity',"SELECT e.action,e.detail,e.created_at at FROM events e WHERE e.actor_id=$1 ORDER BY e.created_at"],
 ];
 /** One page that opens in any browser, with no outside files. */

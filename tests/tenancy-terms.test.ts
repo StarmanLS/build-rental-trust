@@ -59,3 +59,9 @@ test('the larger deposit is only for business premises',async()=>{
  await agr().write('landlord',shop,{...defaults,businessUse:'Books'});assert.match(JSON.stringify((await agr().view('tenant',shop)).agreement!.body),/6,000\.00 \(3 \+ 1: 3 months security/);
 });
 test('a shop gets its own list of places to photograph',()=>{const l=homeTemplate({type:'business',bedrooms:1,bathrooms:1,furnished:'none',balcony:false,yard:true}).map(i=>i.label);assert.ok(l.includes('Entrance: shutter or gate')&&l.includes('Room: walls and floor')&&l.includes('Yard or loading area: whole area')&&!l.some(x=>/Kitchen|Living/.test(x)));assert.equal(new Set(l).size,l.length)});
+
+test('shared pages open on the home someone lives in now',async()=>{
+ const {sharedPick}=await import('../app/money-panels'),t=(id:string,status:string,phase:string)=>({id,status,phase});
+ const rows=[t('next','mutually_confirmed','upcoming'),t('old','completed','completed'),t('now','mutually_confirmed','active')];
+ assert.equal(sharedPick(rows,''),'now');assert.equal(sharedPick(rows,'old'),'old');assert.equal(sharedPick(rows.slice(0,2),''),'next');assert.equal(sharedPick([],''),'');
+});
