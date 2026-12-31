@@ -1,4 +1,4 @@
-# BUILD RENTAL TRUST — known issues at Stage 1
+# BUILD RENTAL TRUST — known issues at Stage 2
 
 | ID | Severity | Description / impact | Recommended fix | Blocking |
 |---|---|---|---|---|
@@ -15,9 +15,13 @@
 | RT-025 | Medium | People without MyDigital ID cannot sign in. | Owner decision. | Product |
 | RT-026 | Low | A confirmed contact email cannot be changed on screen. | Add a change flow that confirms the new address first. | Real users |
 | RT-027 | Low | Unused password hashes from earlier local accounts stay in the local database. No endpoint reads them. | Start real use with a new database. | No |
+| RT-028 | Medium | Whole-unit tenancies only. Two tenants renting rooms in one property for the same dates cannot both be confirmed. | Owner decision. | Product |
+| RT-029 | Low | An agreed earlier end date cannot be changed again. | Allow a second proposal while ending. | No |
 | RT-004 | High | Production email and trusted proxy policy incomplete. Sign-in limits share one count for all visitors, because the client address is not trusted yet. | Configure before real users. | Production |
 | RT-002 | High | Hosted PostgreSQL and deployment remain unverified. | Validate in deployment stage. | Deployment |
 | RT-005/006/007/009 | Medium | Legal/privacy pilot, full handover, broad accessibility/security acceptance and research bundle remain open. | Continue staged roadmap. | Release |
+
+Resolved in Stage 2: review surviving an address change, agents approved without owner authorization, flagged locations with no decision, listing photos not reaching listings, and overlapping confirmed tenancies.
 
 Resolved in Stage 1: password sign-in and recovery removed, so password reset and local MFA no longer apply.
 

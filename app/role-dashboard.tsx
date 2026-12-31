@@ -23,24 +23,30 @@ function Tile({title,value,detail,onClick}: {title:string;value:string|number;de
 }
 
 export default function RoleDashboard({role,properties,tenancies,viewings,userId,navigate,addProperty,addTenancy,addViewing}:Props){
-  const confirmed = tenancies.filter(t=>t.status==='mutually_confirmed');
+  // Phases come from the server, which works them out in Malaysia time.
+  const inPhase = (...phases:string[]) => tenancies.filter(t=>phases.includes(text(t.phase)));
+  const active = inPhase('active'), ending = inPhase('ending','term_ended'), living = [...active,...inPhase('ending')];
+  const shared = inPhase('upcoming','active','ending','term_ended','completed');
   const awaiting = tenancies.filter(t=>t.status==='invitation_sent');
   const ownViewings = viewings.filter(v=>v.agent_id===userId);
   const awaitingViewing = ownViewings.filter(v=>v.status==='reported');
   const clientCount = new Set(ownViewings.map(v=>text(v.tenant_id))).size;
-  const current = confirmed.find(t=>new Date(text(t.start_date))<=new Date() && new Date(text(t.end_date))>=new Date());
-  const upcoming = confirmed.filter(t=>new Date(text(t.start_date))>new Date()).sort((a,b)=>text(a.start_date).localeCompare(text(b.start_date)))[0];
-  const scheduledRent = confirmed.filter(t=>new Date(text(t.start_date))<=new Date() && new Date(text(t.end_date))>=new Date()).reduce((sum,t)=>sum+Number(t.rent_minor||0),0);
+  const current = living[0];
+  const upcoming = inPhase('upcoming').sort((a,b)=>text(a.start_date).localeCompare(text(b.start_date)))[0];
+  const scheduledRent = living.reduce((sum,t)=>sum+Number(t.rent_minor||0),0);
 
   if(role==='landlord') return <section className="role-dashboard" aria-label="Landlord summary">
     <div className="role-dashboard-heading"><div><span className="overline">YOUR RENTAL OVERVIEW</span><h2>Everything in one place</h2><p>See your properties, tenancy records and items that need a response.</p></div><button className="secondary" onClick={addProperty}>Add property</button></div>
     <div className="dashboard-tile-grid">
       <Tile title="Properties" value={properties.length} detail="Properties on your account" onClick={()=>navigate('Properties')}/>
-      <Tile title="Current tenancies" value={confirmed.length} detail="Mutually confirmed records" onClick={()=>navigate('Tenancies')}/>
-      <Tile title="Rent due" value={scheduledRent?money(scheduledRent):'—'} detail="Scheduled rent this month; payment status is not recorded"/>
+      <Tile title="Active tenancies" value={active.length} detail="Started and confirmed by both people" onClick={()=>navigate('Tenancies')}/>
+      <Tile title="Upcoming tenancies" value={inPhase('upcoming').length} detail="Confirmed, not started yet" onClick={()=>navigate('Tenancies')}/>
+      <Tile title="Ending" value={ending.length} detail="End date agreed or passed, not yet completed" onClick={()=>navigate('Tenancies')}/>
+      <Tile title="Completed tenancies" value={inPhase('completed').length} detail="Confirmed as finished by both people" onClick={()=>navigate('Tenancies')}/>
+      <Tile title="Scheduled rent" value={scheduledRent?money(scheduledRent):'—'} detail="Monthly total for current tenancies; payments are not recorded"/>
       <Tile title="Pending confirmations" value={awaiting.length} detail="Invitations awaiting a tenant" onClick={()=>navigate('Tenancies')}/>
       <Tile title="Maintenance issues" value="—" detail="No maintenance records are available"/>
-      <Tile title="Rental history & reviews" value={tenancies.length} detail="Tenancy records; reviews are not recorded" onClick={()=>navigate('Tenancies')}/>
+      <Tile title="Reviews" value="—" detail="Reviews are not available yet"/>
     </div>
     {!properties.length&&<button className="primary" onClick={addProperty}>Register your first property</button>}
     {properties.length>0&&!tenancies.length&&<button className="primary" onClick={addTenancy}>Create a tenancy</button>}
@@ -53,7 +59,8 @@ export default function RoleDashboard({role,properties,tenancies,viewings,userId
       <Tile title="Property information" value={current?text(current.label):'—'} detail={current?text(current.address).replace(/^Fictional unit · /,''):'No current property record'} onClick={()=>navigate('Tenancies')}/>
       <Tile title="Payments" value="—" detail="No payment record is available"/>
       <Tile title="Maintenance" value="—" detail="No maintenance record is available"/>
-      <Tile title="Agreements" value={confirmed.length} detail="Confirmed tenancies with private documents" onClick={()=>navigate('Agreements')}/>
+      <Tile title="Agreements" value={shared.length} detail="Confirmed tenancies with private documents" onClick={()=>navigate('Agreements')}/>
+      <Tile title="Completed rentals" value={inPhase('completed').length} detail="Confirmed as finished by both people" onClick={()=>navigate('Tenancies')}/>
       <Tile title="Rental Trust Passport" value="—" detail="No rental history has been shared"/>
     </div>
   </section>;

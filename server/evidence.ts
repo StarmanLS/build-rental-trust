@@ -1,6 +1,7 @@
 import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import {DomainError} from './domain';
+import {sharedStatuses} from './lifecycle';
 import type {DatabasePort,QueryPort} from './db';
 
 const uuid=z.string().uuid();
@@ -17,7 +18,9 @@ export class EvidenceService{
  private async authorize(tx:QueryPort,actor:string,tid:string,lock=false){
   const t=(await tx.query(`SELECT t.id,t.status FROM tenancies t WHERE t.id=$1 AND ${relation}${lock?' FOR UPDATE OF t':''}`,[tid,actor])).rows[0];
   if(!t)throw new DomainError(404,'Tenancy not available');
-  if(t.status!=='mutually_confirmed')throw new DomainError(409,'Confirm the tenancy with the other party before adding shared evidence');
+  const shared=(await tx.query('SELECT 1 FROM participants WHERE tenancy_id=$1',[tid])).rows.length;
+  if(!shared||!sharedStatuses.includes(t.status))throw new DomainError(409,'Confirm the tenancy with the other party before adding shared evidence');
+  if(lock&&!['mutually_confirmed','ending'].includes(t.status))throw new DomainError(409,'This tenancy is closed. Its files stay readable, but new ones cannot be added.');
  }
  async list(actor:string,tid:string){
   uuid.parse(tid);await this.authorize(this.db,actor,tid);
