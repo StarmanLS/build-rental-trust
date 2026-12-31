@@ -123,10 +123,10 @@ export class JudgeService{
    return {amount,strength:shared===2?'strong':'some',reasons,missing};
   }
   if(c.topic==='repair'){
-   const told=(await tx.query("SELECT to_char(created_at AT TIME ZONE 'Asia/Kuala_Lumpur','YYYY-MM-DD') told_on FROM chat_messages WHERE tenancy_id=$1 AND author_id=$2 AND created_at<$3 AND position(lower($4) in lower(body))>0 ORDER BY created_at LIMIT 1",[t.id,c.claimant_id,c.created_at,c.item])).rows[0];
-   if(costed===null){missing.push('A picture of the receipt that shows the price');reasons.push('There is no receipt, so the cost is not shown.')}if(!told){missing.push(`A chat message about “${c.item}” sent before this case`);reasons.push('No earlier chat message shows that the landlord was told.')}else reasons.push('The chat shows that the landlord was told first.');
+   const told=(await tx.query("SELECT to_char(created_at AT TIME ZONE 'Asia/Kuala_Lumpur','YYYY-MM-DD') told_on FROM chat_messages WHERE tenancy_id=$1 AND author_id=$2 AND created_at<$3 AND position(lower($4) in lower(body))>0 ORDER BY created_at LIMIT 1",[t.id,c.claimant_id,c.created_at,c.item])).rows[0],reported=c.claimant_id===t.tenantId&&(await tx.query("SELECT to_char(reported_on,'YYYY-MM-DD') told_on FROM repairs WHERE tenancy_id=$1 AND created_at<$2 AND status<>'withdrawn' AND (lower(area||': '||item)=lower($3) OR lower(item)=lower($3)) ORDER BY created_at LIMIT 1",[t.id,c.created_at,c.item])).rows[0],known=told||reported;
+   if(costed===null){missing.push('A picture of the receipt that shows the price');reasons.push('There is no receipt, so the cost is not shown.')}if(!known){missing.push(`A repair report or chat message about “${c.item}” sent before this case`);reasons.push('No earlier repair report or chat message shows that the landlord was told.')}else reasons.push(reported?'A repair report shows that the landlord was told first.':'The chat shows that the landlord was told first.');
    if(costed===null)return {amount:0,strength:'none',reasons,missing};
-   reasons.push('The receipt shows the cost.');return told?{amount:costed,strength:'strong',reasons,missing}:{amount:Math.round(costed/2),strength:'some',reasons:[...reasons,'The cost is shared equally because the landlord had no chance to arrange the repair.'],missing};
+   reasons.push('The receipt shows the cost.');return known?{amount:costed,strength:'strong',reasons,missing}:{amount:Math.round(costed/2),strength:'some',reasons:[...reasons,'The cost is shared equally because the landlord had no chance to arrange the repair.'],missing};
   }
   reasons.push('No fixed rule fits this kind of case, so a person should decide it.');return {amount:0,strength:'none',reasons,missing};
  }

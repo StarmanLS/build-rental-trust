@@ -7,6 +7,7 @@ import {RentalService,DomainError} from './domain';
 import {EvidenceService} from './evidence';
 import {HandoverService} from './handover';
 import {HomeRecordService} from './home-record';
+import {RepairService} from './repairs';
 import {PropertyVerificationService} from './property-verification';
 import {LifecycleService} from './lifecycle';
 import {ReviewService} from './reviews';
@@ -32,7 +33,7 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
  const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
@@ -70,7 +71,7 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(!session.user.emailVerified)throw new DomainError(403,'Confirm your contact email first');
  if(!session.user.email.endsWith('@example.invalid'))throw new DomainError(403,'Use a synthetic @example.invalid account in this preview');
  const user=session.user;
- if(req.path==='/dashboard'&&req.method==='GET'){const [news,money]=await Promise.all([reviews.notices(user.id),journey.notices(user.id)]),board=await service.dashboard(user);return res.json({...board,nextSteps:[...board.nextSteps,...money,...news.steps],reviewCounts:news.published,reviewer:await propertyReview.isReviewer(user.id),user})}
+ if(req.path==='/dashboard'&&req.method==='GET'){const [news,money,fixes]=await Promise.all([reviews.notices(user.id),journey.notices(user.id),repairs.notices(user.id)]),board=await service.dashboard(user);return res.json({...board,nextSteps:[...fixes.steps,...board.nextSteps,...money,...news.steps],reviewCounts:news.published,openRepairs:fixes.open,reviewer:await propertyReview.isReviewer(user.id),user})}
  const picture=(png:Buffer)=>{res.setHeader('Content-Type','image/png');return res.send(png)};
  if(req.path==='/payments'&&req.method==='GET')return res.json(await payments.business(user.id,String(req.query.month||malaysiaToday().slice(0,7))));
  if(req.path==='/agency-deposits'&&req.method==='GET')return res.json(await deposits.agency(user.id));
@@ -190,6 +191,13 @@ server.use('/api/v1',async(req:any,res:any)=>{
   if(call==='GET handover-photos/picture'){const jpeg=await homeRecord.photo(user.id,hid);res.setHeader('Content-Type','image/jpeg');return res.send(jpeg)}
   if(call==='POST handovers/accept')return res.json(await handover.accept(user.id,hid));
   if(call==='GET handovers/pdf'){const d=await homeRecord.pdf(user.id,hid,practice);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${d.name}"`);return res.send(d.bytes)}
+ }
+ const fix=req.path.match(/^\/(tenancies|repairs|repair-photos)\/([^/]+)\/(repairs|act|picture)$/);
+ if(fix){const [,on,fid,action]=fix,call=req.method+' '+on+'/'+action;
+  if(call==='GET tenancies/repairs')return res.json(await repairs.view(user.id,fid));
+  if(call==='POST tenancies/repairs')return res.status(201).json(await repairs.report(user.id,fid,req.body));
+  if(call==='POST repairs/act')return res.json(await repairs.act(user.id,fid,req.body));
+  if(call==='GET repair-photos/picture'){const jpeg=await repairs.photo(user.id,fid);res.setHeader('Content-Type','image/jpeg');return res.send(jpeg)}
  }
  let hm=req.path.match(/^\/tenancies\/([^/]+)\/handovers$/);
  if(hm&&req.method==='GET')return res.json(await handover.list(user.id,hm[1]));
