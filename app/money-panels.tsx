@@ -32,7 +32,10 @@ function Picker({tenancies,tid,setTid}:{tenancies:any[],tid:string,setTid:(id:st
 export const NoTenancy=({what}:{what:string})=><div className="empty-state"><Icon name="file"/><h3>No confirmed tenancy yet.</h3><p>{what} starts once both people confirm a tenancy.</p></div>;
 /** The chosen tenancy, or the first active one. */
 export const sharedPick=(all:any[],tid:string):string=>{const rows=sharedTenancies(all);return rows.some(t=>t.id===tid)?tid:(rows.find(t=>t.status!=='completed'&&t.status!=='cancelled')||rows[0])?.id||''};
-export function usePicked({tenancies,tid,setTid}:Pick<Props,'tenancies'|'tid'|'setTid'>){const rows=sharedTenancies(tenancies),id=sharedPick(tenancies,tid);return {rows,id,pick:<Picker tenancies={rows} tid={id} setTid={setTid}/>}}
+export function usePicked({tenancies,tid,setTid}:Pick<Props,'tenancies'|'tid'|'setTid'>){const rows=sharedTenancies(tenancies),id=sharedPick(tenancies,tid);
+ // Once a home is shown it stays, even when another tenancy is confirmed meanwhile.
+ useEffect(()=>{if(id&&id!==tid)setTid(id)},[id,tid]);
+ return {rows,id,pick:<Picker tenancies={rows} tid={id} setTid={setTid}/>}}
 
 const stateName:Record<string,string>={done:'Done',now:'Now',later:'Later',skipped:'Not used'};
 export function JourneyPanel(p:Props&{navigate:(page:string)=>void}){

@@ -18,8 +18,8 @@ The percentage in each update is finished items divided by all items. An item co
 | 12 | Colour and look, reviewed on the main screens | Done |
 | 13 | Repairs: report, respond, fix, confirm | Done |
 | 14 | Rental Passport and controlled sharing | Done |
-| 15 | One full run, from new home to passport, checked as every person | To do |
-| 16 | MVP proposal for next week | To do |
+| 15 | One full run, from new home to passport, checked as every person | Done |
+| 16 | MVP proposal for next week | Done |
 
 The owner added items 11 and 12 on 31 December 2026. Each remaining feature starts with a look at 15 other products.
 
