@@ -47,7 +47,7 @@ export default function Page(){
  // On a phone the tabs scroll sideways, so bring the open one into sight.
  useEffect(()=>{document.querySelector('.workspace-tabs .selected')?.scrollIntoView({inline:'center',block:'nearest'})},[view,!!data]);
  // The other person may have answered meanwhile, so look again when a tab is opened or the window comes back.
- useEffect(()=>{if(!data)return;const look=()=>{if(document.visibilityState==='hidden')return;if(Date.now()-looked.current<500)return;looked.current=Date.now();const n=++loads.current;api('/dashboard').then(d=>{if(n===loads.current)setData((now:any)=>now?d:now)},()=>{})};look();window.addEventListener('focus',look);return()=>window.removeEventListener('focus',look)},[view,!!data]);
+ useEffect(()=>{if(!data)return;let later:ReturnType<typeof setTimeout>;const look=()=>{clearTimeout(later);if(document.visibilityState==='hidden')return;const wait=looked.current+500-Date.now();if(wait>0){later=setTimeout(look,wait);return}looked.current=Date.now();const n=++loads.current;api('/dashboard').then(d=>{if(n===loads.current)setData((now:any)=>now?d:now)},()=>{})};look();window.addEventListener('focus',look);return()=>{clearTimeout(later);window.removeEventListener('focus',look)}},[view,!!data]);
  function closeInvite(){clearPending('invite');setInvite(null)}
  async function signIn(){setBusy(true);setError('');setNotice('');try{await startSignIn(me.identity.providerId)}catch(e){setError(e instanceof Error?e.message:'Please try again');setBusy(false)}}
  async function act(fn:()=>Promise<unknown>,success?:string){setBusy(true);setError('');try{await fn();if(success)setNotice(success);await refresh()}catch(e){setError(e instanceof Error?e.message:'Please try again')}finally{setBusy(false)}}

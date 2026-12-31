@@ -10,6 +10,7 @@ import {HomeRecordService} from './home-record';
 import {RepairService} from './repairs';
 import {PassportService} from './passport';
 import {myData} from './my-data';
+import {ExportService} from './exports';
 import {PropertyVerificationService} from './property-verification';
 import {LifecycleService} from './lifecycle';
 import {ReviewService} from './reviews';
@@ -35,7 +36,7 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),exports=new ExportService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
  const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
@@ -198,6 +199,8 @@ server.use('/api/v1',async(req:any,res:any)=>{
   if(call==='GET handovers/pdf'){const d=await homeRecord.pdf(user.id,hid,practice);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${d.name}"`);return res.send(d.bytes)}
  }
  if(req.path==='/my-data'&&req.method==='GET'){res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Content-Disposition','attachment; filename="my-rental-trust-data.html"');return res.send(await myData(pg,user.id))}
+ const copy=req.path.match(/^\/tenancies\/([^/]+)\/(rent-record\.pdf|messages\.html|dates\.ics)$/);
+ if(copy&&req.method==='GET'){const [,tid,name]=copy,body=name==='rent-record.pdf'?await exports.rent(user.id,tid,practice):name==='messages.html'?await exports.messages(user.id,tid):await exports.calendar(user.id,tid);res.setHeader('Content-Type',name==='rent-record.pdf'?'application/pdf':name==='messages.html'?'text/html; charset=utf-8':'text/calendar; charset=utf-8');res.setHeader('Content-Disposition',`attachment; filename="${name}"`);return res.send(body)}
  const pp=req.path.match(/^\/passport(?:\/(preview|shares|received))?$/)||req.path.match(/^\/(passport-shares|passport-requests|tenancies)\/([^/]+)\/(open|live|stop|decline|passport-request)$/);
  if(pp){const call=req.method+' '+pp.slice(1).filter((x:string|undefined,i:number)=>x&&i!==1).join('/'),pid=pp[2];
   if(call==='GET ')return res.json(await passports.mine(user));
