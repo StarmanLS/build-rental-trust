@@ -5,6 +5,7 @@ import {moveInFor} from './handover';
 import {ringgit} from './money-rules';
 import {rentFor} from './payments';
 import {partySQL,tenancyFor} from './tenancy-access';
+const RENEWAL_NOTICE=90;
 type State='done'|'now'|'later'|'skipped';
 /** One line of steps from confirmation to reviews, worked out from saved records. */
 export class JourneyService{
@@ -41,6 +42,9 @@ export class JourneyService{
    if(!r.landlord&&r.deposit==='proposed'&&r.status==='mutually_confirmed')add('Deposit','Answer the deposit proposal');if(!r.landlord&&r.deposit==='agreed'&&!r.waits&&r.status!=='completed')add('Deposit','Pay in the deposit');if(r.landlord&&r.deposit==='held'&&r.status==='completed')add('Deposit','Release the deposit or open a case');
    if(!r.landlord&&r.status!=='completed'){const t=await tenancyFor(this.db,actor,r.id),next=(await rentFor(this.db,t,today)).months.find(m=>m.state!=='paid'&&m.state!=='upcoming');if(next)add('Payments',next.state==='due'?'Rent is due soon':'Rent is overdue',next.due)}
   }
+  // Renewals are easier when nobody is in a hurry.
+  const ending=(await this.db.query(`SELECT t.id,p.label,t.creator_id=$1 landlord,to_char(t.end_date,'YYYY-MM-DD') last FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.status='mutually_confirmed' AND (t.creator_id=$1 OR EXISTS(SELECT 1 FROM participants m WHERE m.tenancy_id=t.id AND m.user_id=$1)) AND $2::date BETWEEN GREATEST(t.start_date,t.end_date-${RENEWAL_NOTICE}) AND t.end_date AND NOT EXISTS(SELECT 1 FROM renewals w LEFT JOIN tenancies n ON n.id=w.new_tenancy_id WHERE w.tenancy_id=t.id AND (w.status='pending' OR n.status<>'cancelled')) ORDER BY t.end_date`,[actor,today])).rows;
+  for(const r of ending)steps.push({kind:'date',workspace:r.landlord?'manager':'tenant',page:'Agreements',tenancyId:r.id,title:'Renew, or plan the move-out',detail:r.label,due:r.last});
   return steps;
  }
 }
