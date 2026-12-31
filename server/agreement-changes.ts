@@ -3,7 +3,7 @@ import {z} from 'zod';
 import type {DatabasePort,QueryPort} from './db';
 import {agreementPDF,canPrint} from './agreement-pdf';
 import {fullName,optionsInput} from './agreements';
-import {writeChange,type Body,type Options} from './agreement-text';
+import {defaults,useOf,writeChange,type Body,type Options} from './agreement-text';
 import {malaysiaToday} from './dates';
 import {DomainError} from './domain';
 import {checkText} from './review-text';
@@ -18,13 +18,13 @@ export class AgreementChangeService{
  private async base(tx:QueryPort,tid:string){
   const a=(await tx.query("SELECT id,options,body,to_char(signed_on,'YYYY-MM-DD') signed_on FROM agreements WHERE tenancy_id=$1 AND status='signed'",[tid])).rows[0];if(!a)return null;
   const rows=(await tx.query("SELECT id,number,proposer_id,items,body,sha256,to_char(effective_on,'YYYY-MM-DD') effective,to_char(signed_on,'YYYY-MM-DD') signed_on,status FROM agreement_changes WHERE agreement_id=$1 ORDER BY number",[a.id])).rows;
-  return {a,rows,now:Object.assign({},a.options,...rows.filter(r=>r.status==='signed').map(r=>r.items)) as Options};
+  return {a,rows,now:Object.assign({},defaults,a.options,...rows.filter(r=>r.status==='signed').map(r=>r.items)) as Options};
  }
  private open(t:Tenancy){return ['mutually_confirmed','ending'].includes(t.status)}
  async view(actor:string,tid:string){
   const t=await tenancyFor(this.db,actor,tid),b=await this.base(this.db,tid);if(!b)return {side:t.side,signed:false as const};
   const rows=b.rows.filter(r=>r.status!=='withdrawn');
-  return {side:t.side,signed:true as const,options:b.now,today:this.today(),last:t.last,canPropose:this.open(t)&&!rows.some(r=>r.status==='pending'),changes:await Promise.all(rows.map(async r=>({id:r.id,number:r.number,mine:r.proposer_id===actor,status:r.status,body:JSON.parse(r.body) as Body,sha256:r.sha256,effectiveOn:r.effective,signedOn:r.signed_on,signatures:await this.signatures(this.db,r.id),open:this.open(t)&&r.status==='pending'})))};
+  return {side:t.side,signed:true as const,use:useOf(JSON.parse(b.a.body).facts.kind),options:b.now,today:this.today(),last:t.last,canPropose:this.open(t)&&!rows.some(r=>r.status==='pending'),changes:await Promise.all(rows.map(async r=>({id:r.id,number:r.number,mine:r.proposer_id===actor,status:r.status,body:JSON.parse(r.body) as Body,sha256:r.sha256,effectiveOn:r.effective,signedOn:r.signed_on,signatures:await this.signatures(this.db,r.id),open:this.open(t)&&r.status==='pending'})))};
  }
  /** The person who asks for the change signs it at the same time, so it is complete as soon as the other person signs. */
  async propose(actor:string,tid:string,body:unknown){
@@ -34,6 +34,7 @@ export class AgreementChangeService{
    if(b.rows.some(r=>r.status==='pending'))throw new DomainError(409,'A change is already waiting for a signature');
    if(x.effectiveOn<this.today()||x.effectiveOn<t.start||x.effectiveOn>t.last)throw new DomainError(422,'Choose a start date from today to the last day of the tenancy');
    const items=Object.fromEntries(Object.entries(x.items).filter(([k,v])=>v!==undefined&&v!==b.now[k as keyof Options]));if(!Object.keys(items).length&&!x.extra)throw new DomainError(422,'Choose something to change');
+   if(useOf(JSON.parse(b.a.body).facts.kind)==='business'&&['pets','smoking','occupants'].some(k=>k in items))throw new DomainError(422,'That rule is only for homes');
    const number=(b.rows.at(-1)?.number||0)+1,text=JSON.stringify(writeChange(JSON.parse(b.a.body).facts,b.now,items,{number,extra:x.extra,signedOn:b.a.signed_on,from:x.effectiveOn}));if(!canPrint(text+x.fullName))throw new DomainError(422,'Use English or Malay letters. Other writing cannot be printed yet.');
    const id=randomUUID();await tx.query('INSERT INTO agreement_changes(id,agreement_id,number,proposer_id,items,body,sha256,effective_on) VALUES($1,$2,$3,$4,$5,$6,$7,$8)',[id,b.a.id,number,actor,JSON.stringify(items),text,digest(text),x.effectiveOn]);
    await tx.query('INSERT INTO agreement_change_signatures(change_id,user_id,side,full_name,sha256) VALUES($1,$2,$3,$4,$5)',[id,actor,t.side,x.fullName,digest(text)]);await this.event(tx,tid,actor,'Agreement change offered',`Change ${number}. Waiting for the other person.`);return {id,number};

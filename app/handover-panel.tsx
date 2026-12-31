@@ -17,7 +17,7 @@ export default function HandoverPanel(p:Props){
   <div className="section-heading"><h2>Home record</h2>{pick}</div>{r.messages}
   {!d?r.waiting:<>
    {d.preparing.length>0&&<p className="tenancy-note boxed-note">The other person is preparing the {d.preparing.join(' and ')} record. You will see it when they send it.</p>}
-   {d.draft?<Draft key={d.draft.id} d={d.draft} api={p.api} r={r}/>:starting===id?<HomeForm busy={r.busy} close={()=>setStarting('')} save={home=>start({phase:'move_in',home},'Your list is ready. Start with the first area.')}/>:<>
+   {d.draft?<Draft key={d.draft.id} d={d.draft} api={p.api} r={r}/>:starting===id?<HomeForm business={d.business} busy={r.busy} close={()=>setStarting('')} save={home=>start({phase:'move_in',home},'Your list is ready. Start with the first area.')}/>:<>
     {!moveIn&&d.canMoveIn&&<div className="empty-state"><Icon name="camera"/><h3>Start before the keys are handed over.</h3><p>Answer five quick questions about the home and get a list of places to photograph. {d.side==='landlord'?'Your tenant checks it afterwards.':'The landlord usually does this. You can start it too.'}</p><div className="button-pair"><button className="primary" onClick={()=>setStarting(id)}>Make the list</button>{d.copyable&&<button className="secondary" disabled={r.busy} onClick={()=>start({phase:'move_in',from:'last_tenancy'},'The list from your last tenancy here is ready.')}>Use my last list for this home</button>}</div></div>}
     {!moveIn&&!d.canMoveIn&&<div className="empty-state"><Icon name="camera"/><h3>No home record.</h3><p>None was made for this tenancy.</p></div>}
     {moveIn&&!moveOut&&d.canMoveOut&&!toAnswer&&<div className={'record-next'+(nearEnd?' due':'')}><div><strong>{nearEnd?'Time for the move-out photos':'At the end of the tenancy'}</strong><p>The same list opens, with each move-in photo next to the new one.</p></div><button className={nearEnd?'primary':'secondary'} disabled={r.busy} onClick={()=>start({phase:'move_out'},'Photograph each place from the same spot as before.')}>Start move-out record</button></div>}
@@ -28,12 +28,12 @@ export default function HandoverPanel(p:Props){
   </>}</section>;
 }
 const Count=({name,label,min,start}:{name:string,label:string,min:number,start:number})=><label>{label}<select name={name} defaultValue={start}>{Array.from({length:9-min},(_,i)=><option key={i} value={i+min}>{i+min}</option>)}</select></label>;
-function HomeForm({busy,close,save}:{busy:boolean,close:()=>void,save:(home:any)=>void}){
- const [type,setType]=useState('apartment');
+function HomeForm({business,busy,close,save}:{business:boolean,busy:boolean,close:()=>void,save:(home:any)=>void}){
+ const [type,setType]=useState(business?'business':'apartment');
  return <form className="tenancy-form boxed" onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);save({type,bedrooms:type==='room'?0:Number(f.get('bedrooms')),bathrooms:Number(f.get('bathrooms')),furnished:f.get('furnished'),balcony:f.get('balcony')==='on',yard:f.get('yard')==='on'})}}><h4>About the home</h4><p>You can add or remove places afterwards.</p>
   <div className="form-row"><label>Type<select value={type} onChange={e=>setType(e.target.value)}>{Object.entries(homeTypes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>Furniture<select name="furnished" defaultValue="part">{Object.entries(furnishing).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div>
-  <div className="form-row">{type!=='room'&&<Count name="bedrooms" label="Bedrooms" min={0} start={3}/>}<Count key={type} name="bathrooms" label="Bathrooms" min={0} start={type==='room'?1:2}/></div>
-  <label className="check-line"><input type="checkbox" name="balcony"/>It has a balcony</label><label className="check-line"><input type="checkbox" name="yard"/>It has a yard or garden</label>
+  <div className="form-row">{type!=='room'&&<Count name="bedrooms" label={type==='business'?'Separate rooms':'Bedrooms'} min={0} start={type==='business'?0:3} key={type}/>}<Count key={type} name="bathrooms" label="Bathrooms" min={0} start={type==='room'?1:2}/></div>
+  <label className="check-line"><input type="checkbox" name="balcony"/>It has a balcony</label><label className="check-line"><input type="checkbox" name="yard"/>{type==='business'?'It has a yard or loading area':'It has a yard or garden'}</label>
   <div className="button-pair"><button className="secondary" type="button" onClick={close}>Cancel</button><button className="primary" disabled={busy}>Make the list</button></div></form>;
 }
 function Draft({d,api,r}:{d:any,api:Props['api'],r:any}){

@@ -1,3 +1,4 @@
+import {useOf} from './agreement-text';
 import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import type {DatabasePort,QueryPort} from './db';
@@ -9,7 +10,7 @@ import {KEYS,METERS,homeTemplate,labelFor,missing,placeOf,sameItem} from './home
 import {cleanImage} from './slip-reader';
 import {nameSQL,partySQL,tenancyFor,uuid,type Tenancy} from './tenancy-access';
 const MAX_ITEMS=100,MAX_PHOTOS=6,text=(n:number)=>z.string().trim().max(n);
-const shape=z.object({type:z.enum(['room','apartment','house']),bedrooms:z.number().int().min(0).max(8),bathrooms:z.number().int().min(0).max(8),furnished:z.enum(['none','part','full']),balcony:z.boolean(),yard:z.boolean()}).strict();
+const shape=z.object({type:z.enum(['room','apartment','house','business']),bedrooms:z.number().int().min(0).max(8),bathrooms:z.number().int().min(0).max(8),furnished:z.enum(['none','part','full']),balcony:z.boolean(),yard:z.boolean()}).strict();
 const starting=z.object({phase:z.enum(['move_in','move_out']),from:z.enum(['template','last_tenancy','correction']).default('template'),home:shape.optional()}).strict();
 const changes=z.discriminatedUnion('do',[
  z.object({do:z.literal('set'),itemId:uuid,condition:z.enum(['good','wear','damaged']).optional(),note:text(1000).optional(),quantity:z.number().int().min(0).max(100).nullable().optional(),reading:z.number().finite().min(0).max(1e12).nullable().optional()}).strict(),
@@ -31,7 +32,7 @@ export class HomeRecordService{
   const records=await Promise.all(rows.map(async r=>({id:r.id,phase:r.phase,version:r.version,on:r.on,author:r.author,mine:r.author_id===actor,sentAt:r.created_at,newest:newest(r.phase)?.id===r.id,fromEarlier:r.id===base?.id&&base.tenancy_id!==tid,lockedAt:r.locked_at,seal:r.sha256?.slice(0,12)||null,intact:!r.sha256||r.sha256===await recordHash(this.db,r.id),baselineId:r.baseline_id,
    items:r.items.map((i:any)=>({...i,answers:answers.filter(a=>a.handover_id===r.id&&a.item_id===i.id)}))})));
   const locked=(phase:string)=>records.some(r=>r.phase===phase&&r.lockedAt),canMoveIn=!locked('move_in')&&this.may(t,'move_in'),canMoveOut=!!base&&!records.some(r=>r.phase==='move_out'&&r.lockedAt)&&this.may(t,'move_out');
-  return {side:t.side,label:t.label,status:t.status,start:t.start,last:t.last,today:this.today(),canMoveIn,canMoveOut,records,preparing:drafts.filter(d=>!d.mine).map(d=>phaseName(d.phase)),
+  return {side:t.side,label:t.label,business:useOf((await this.db.query('SELECT p.kind FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.id=$1',[tid])).rows[0].kind)==='business',status:t.status,start:t.start,last:t.last,today:this.today(),canMoveIn,canMoveOut,records,preparing:drafts.filter(d=>!d.mine).map(d=>phaseName(d.phase)),
    copyable:canMoveIn&&!!(await this.lastList(this.db,actor,tid)),draft:own?{id:own.id,phase:own.phase,items:own.items.map((i:any)=>({...i,missing:missing(i),before:own.phase==='move_out'?base?.items.find((b:any)=>sameItem(b,i))||null:null}))}:null};
  }
  /** The same person's own list from the last tenancy of the same home. Names of places only: no photos, notes or people. */

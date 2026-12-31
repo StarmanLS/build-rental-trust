@@ -2,7 +2,7 @@
 
 ## Owner decisions
 
-1. A Malaysian lawyer checks the agreement wording, the deposit model and the fair decision steps.
+1. A Malaysian lawyer checks the home and business agreement wording, the deposit model and the fair decision steps.
 2. A licensed bank or trustee holds real deposits, and gives the interest rate.
 3. Stamping: open an eSetem account, or ask LHDN about registering as a firm. See `docs/STAMPING-OPTIONS.md`.
 4. WhatsApp Business account and number.
