@@ -1,9 +1,10 @@
 import {createHmac,timingSafeEqual} from 'node:crypto';
 import type {DatabasePort} from './db';
 import {DomainError} from './domain';
+import {ringgit} from './money-rules';
 import type {PaymentService} from './payments';
 export type Incoming={id:string,phone:string,text?:string,image?:()=>Promise<string>};
-const money=(minor:number)=>'RM '+(minor/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2}),day=(iso:string)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-MY',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
+const day=(iso:string)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-MY',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
 /** The same steps serve the simulator and the real service. A phone is linked once with a code from the app; after that no login is needed. */
 export class WhatsAppService{
  constructor(private db:DatabasePort,private payments:PaymentService){}
@@ -28,11 +29,11 @@ export class WhatsAppService{
   if(!link)return {reply:'This phone is not linked yet. Open Payments in Rental Trust, copy your code and send it here once.'};
   if(!m.image){
    const v=await this.payments.view(link.user_id,link.tenancy_id),next=v.months.find(x=>x.state!=='paid');
-   return {reply:`${v.label}\n${v.owed?`Rent to pay now: ${money(v.owed)}.`:'No rent is overdue.'}${next?`\nNext unpaid month: ${day(next.due)}, ${money(next.amount-next.paid)}.`:''}\nTo record a payment, send a picture of the slip.`};
+   return {reply:`${v.label}\n${v.owed?`Rent to pay now: ${ringgit(v.owed)}.`:'No rent is overdue.'}${next?`\nNext unpaid month: ${day(next.due)}, ${ringgit(next.amount-next.paid)}.`:''}\nTo record a payment, send a picture of the slip.`};
   }
   try{
    const s=await this.payments.submit(link.user_id,link.tenancy_id,{imageBase64:await m.image()},'whatsapp');
-   if(s.status==='matched')return {slip:s.id,reply:`Slip recorded: ${money(s.amount!)} paid on ${day(s.paidOn!)}. Your landlord can now confirm that it arrived.`};
+   if(s.status==='matched')return {slip:s.id,reply:`Slip recorded: ${ringgit(s.amount!)} paid on ${day(s.paidOn!)}. Your landlord can now confirm that it arrived.`};
    return {slip:s.id,reply:`Slip saved. Your landlord needs to check it because:\n${s.reasons.map(r=>'- '+r).join('\n')}`};
   }catch(e){if(e instanceof DomainError)return {reply:e.message};throw e}
  }

@@ -1,4 +1,8 @@
 // Opt-in check against a dedicated PostgreSQL test database. No default database is used.
+import sharp from 'sharp';
+import {PaymentService} from '../server/payments';
+import {JudgeService} from '../server/judge';
+import {DepositService} from '../server/deposits';
 import {Pool} from 'pg';
 import {randomBytes} from 'node:crypto';
 import assert from 'node:assert/strict';
@@ -63,9 +67,21 @@ try{
   assert.equal((await db.pg.query("SELECT 1 FROM reviews WHERE tenancy_id=$1 AND status='published'",[t.id])).rows.length,3);assert.equal((await db.pg.query("SELECT 1 FROM events WHERE tenancy_id=$1 AND action='Reviews published'",[t.id])).rows.length,1);
  }
  const target=(await reviews.mine('m')).aboutMe[0].id,replies=await Promise.allSettled([1,2].map(()=>reviews.reply('m',target,{body:'Thank you.'})));assert.equal(replies.filter(r=>r.status==='fulfilled').length,1);assert.ok((replies.find(r=>r.status==='rejected') as PromiseRejectedResult).reason instanceof DomainError);
+ // Money: the same picture, bank reference, pay-in, acceptance and payout arriving together each count once.
+ let today='2027-06-01',ref='';const clock=()=>today,read=async()=>({amount:200000,paidOn:'2027-01-02',reference:ref,text:'Recipient Owner Name',confidence:90,failed:false,by:'test'}),pay=new PaymentService(db.pg,clock,read),judge=new JudgeService(db.pg,clock,read),deposits=new DepositService(db.pg,judge,clock);
+ const picture=async(shade:number)=>({imageBase64:(await sharp({create:{width:20,height:20,channels:3,background:{r:shade,g:9,b:9}}}).png().toBuffer()).toString('base64')}),kept=(r:PromiseSettledResult<unknown>[])=>r.filter(x=>x.status==='fulfilled').length;
+ for(const [round,t] of done.slice(0,8).entries()){
+  await db.pg.query("UPDATE tenancies SET status='mutually_confirmed',closed_at=NULL WHERE id=$1",[t.id]);await pay.saveAccount('m',t.id,{payeeName:'Owner Name'});ref=`RACE-${1000+round}`;
+  assert.equal(kept(await Promise.allSettled([1,2,3].map(async()=>pay.submit(t.tenant,t.id,await picture(10))))),1);
+  ref=`RACE-${2000+round}`;await Promise.all([20,30].map(async n=>pay.submit(t.tenant,t.id,await picture(n))));assert.equal((await db.pg.query("SELECT 1 FROM payment_slips WHERE reference=$1 AND status='matched'",[ref])).rows.length,1);
+  await deposits.propose('m',t.id,{plan:'1+1'});await deposits.respond(t.tenant,t.id,{accept:true,plan:'1+1'});assert.equal(kept(await Promise.allSettled([1,2].map(()=>deposits.payIn(t.tenant,t.id)))),1);
+  await db.pg.query("UPDATE tenancies SET status='completed',closed_at='2027-06-01T04:00:00Z' WHERE id=$1",[t.id]);const c=await judge.open('m',t.id,{topic:'rent',item:'Unpaid rent',amount:500,statement:'Several months were not paid.'});await judge.answer(t.tenant,c.id,{answer:'disagree',text:'I believe it was paid.'});
+  await Promise.all([judge.respond('m',c.id,{response:'accept'}),judge.respond(t.tenant,c.id,{response:'accept'})]);assert.equal((await db.pg.query('SELECT final_minor FROM judge_cases WHERE id=$1',[c.id])).rows[0].final_minor,50000);
+  today='2027-06-09';await Promise.all([1,2,3,4].map(()=>deposits.settle(t.id)));today='2027-06-01';const out:any=(await db.pg.query("SELECT sum(amount_minor)::int n,count(*)::int c FROM deposit_entries e JOIN deposits d ON d.id=e.deposit_id WHERE d.tenancy_id=$1 AND kind IN ('to_tenant','to_landlord')",[t.id])).rows[0];assert.deepEqual([out.n,out.c],[400000,2]);
+ }
  await db.pg.close();db=undefined;
  db=await openPostgres(scoped.toString());assert.equal((await db.pg.query('SELECT * FROM tenancies')).rows.length,31);
- console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews and reconnection passed.');
+ console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews, slips, deposits and case answers, and reconnection passed.');
 }finally{
  if(db)await db.pg.close();
  // Only the randomized schema created above is removed; never the supplied database or pre-existing schemas.

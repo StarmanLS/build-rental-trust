@@ -105,7 +105,7 @@ test('the judge follows the records, not who complains',async()=>{
  assert.equal((await outcome(['landlord','good','acknowledged'],['landlord','damaged','disputed'],60000)).amount,30000);
  const oneSided=await outcome(['landlord','good'],['landlord','damaged','disputed'],60000);assert.equal(oneSided.amount,0);assert.equal(oneSided.strength,'none');
  assert.equal((await outcome(['landlord','damaged'],['landlord','damaged'],60000)).amount,0);assert.equal((await outcome(['landlord','good','acknowledged'],['landlord','wear','acknowledged'],60000)).amount,0);
- assert.equal((await outcome(['landlord','good','acknowledged'],['landlord','damaged','acknowledged'],null)).amount,40000);
+ assert.equal((await outcome(['landlord','good','acknowledged'],['landlord','damaged','acknowledged'],null)).amount,0,'a cost must be shown');
  const bare=await home(),cid=await openCase(bare);await judge.answer('tenant',cid,{answer:'disagree',text:'That is simply not true.'});const f=(await oneCase(bare,cid)).finding;assert.equal(f.amount,0);assert.ok(f.missing.length>=2);
 });
 test('repair costs need a receipt and an earlier message; unpaid rent follows the payment record',async()=>{

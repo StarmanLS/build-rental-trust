@@ -1,6 +1,7 @@
 import type {DatabasePort} from './db';
 import {malaysiaToday} from './dates';
 import type {NextStep} from './next-steps';
+import {ringgit} from './money-rules';
 import {rentFor} from './payments';
 import {partySQL,tenancyFor} from './tenancy-access';
 type State='done'|'now'|'later'|'skipped';
@@ -16,7 +17,7 @@ export class JourneyService{
    step('Tenancy confirmed','Tenancies','Both people agreed to the terms','done'),
    step('Deposit','Deposit',held?'Held safely by neither side':d?{proposed:'Waiting for the tenant',declined:'Declined',agreed:'Ready to pay in'}[d.status as string]||'':'Not set up',held?'done':done?'skipped':'now'),
    step('Move-in record','Handover',moveIn?'Saved':'Record each room before moving in',moveIn?'done':done?'skipped':'now'),
-   step('Monthly rent','Payments',`${paid} of ${rent.months.length} months paid${rent.owed?`, RM ${(rent.owed/100).toFixed(2)} due now`:''}`,paid===rent.months.length?'done':started||rent.months[0]?.state==='due'?'now':'later'),
+   step('Monthly rent','Payments',`${paid} of ${rent.months.length} months paid${rent.owed?`, ${ringgit(rent.owed)} due now`:''}`,paid===rent.months.length?'done':started||rent.months[0]?.state==='due'?'now':'later'),
    step('Move-out record','Handover',moveOut?'Saved':'Compare each room with the move-in record',moveOut?'done':done?'skipped':today>=t.last||t.status==='ending'?'now':'later'),
    step('Tenancy completed','Tenancies',done?'Confirmed by both people':'Both people confirm at the end',done?'done':today>t.last?'now':'later'),
    step('Deposit returned','Deposit',d?.status==='released'?'Paid out':cases.n?`${cases.n} open ${cases.n===1?'case':'cases'}`:held?'After completion':'No deposit held here',d?.status==='released'?'done':held?done?'now':'later':done?'skipped':'later'),

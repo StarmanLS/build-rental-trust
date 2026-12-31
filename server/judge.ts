@@ -3,7 +3,7 @@ import {z} from 'zod';
 import type {DatabasePort,QueryPort} from './db';
 import {malaysiaToday} from './dates';
 import {DomainError} from './domain';
-import {ACCEPT_DAYS,ANSWER_DAYS,CLAIM_DAYS,addDays} from './money-rules';
+import {ACCEPT_DAYS,ANSWER_DAYS,CLAIM_DAYS,addDays,ringgit} from './money-rules';
 import {rentFor} from './payments';
 import {checkText} from './review-text';
 import {cleanImage,readOnThisComputer,type SlipReader} from './slip-reader';
@@ -98,7 +98,7 @@ export class JudgeService{
   if(c.answer===null)reasons.push('The other person did not answer in time. Silence is not agreement, so only the records count.');
   if(c.topic==='rent'){
    const {owed}=await rentFor(tx,t,this.today()),amount=Math.min(claimed,owed);
-   reasons.push(owed?`The payment record shows RM ${(owed/100).toFixed(2)} still unpaid.`:'The payment record shows no unpaid rent.');return {amount,strength:'strong',reasons,missing};
+   reasons.push(owed?`The payment record shows ${ringgit(owed)} still unpaid.`:'The payment record shows no unpaid rent.');return {amount,strength:'strong',reasons,missing};
   }
   if(c.topic==='damage'||c.topic==='cleaning'){
    const last=async(phase:string)=>(await tx.query('SELECT h.id,h.items,h.author_id FROM handovers h WHERE h.tenancy_id=$1 AND h.phase=$2 ORDER BY h.version DESC LIMIT 1',[t.id,phase])).rows[0];
@@ -114,10 +114,11 @@ export class JudgeService{
    const shared=[before.author_id!==c.claimant_id||r0==='acknowledged',after.author_id!==c.claimant_id||r1==='acknowledged'].filter(Boolean).length;
    reasons.push(`The records show it ${was.condition==='good'?'in good condition':'worn'} at move-in and damaged at move-out.`);
    if(!shared){missing.push('The other person’s confirmation of a move-in or move-out record');reasons.push(disputed?'Only one side wrote these records, and the other side disputed them.':'Only one side wrote these records, and the other side has not confirmed them.');return {amount:0,strength:'none',reasons,missing}}
-   let amount=costed??Math.round(claimed/2);
-   reasons.push(costed===null?'No price was shown, so half of the claim is suggested as a starting point.':costed<claimed?`The price shown is RM ${(costed/100).toFixed(2)}, less than the amount claimed.`:'The price shown supports the amount.');
+   if(costed===null){reasons.push('The damage is recorded, but nothing shows what it costs to repair. Add a quotation or receipt.');return {amount:0,strength:'some',reasons,missing}}
+   let amount=costed;
+   reasons.push(costed<claimed?`The price shown is ${ringgit(costed)}, less than the amount claimed.`:'The price shown supports the amount.');
    if(shared<2||was.condition==='wear'){amount=Math.round(amount/2);reasons.push(shared<2?'Only one of the two records is confirmed by both people, so the cost is shared equally.':'Because it was already worn, the cost is shared equally.')}else reasons.push('Both people’s records support this.');
-   return {amount,strength:shared===2&&costed!==null?'strong':'some',reasons,missing};
+   return {amount,strength:shared===2?'strong':'some',reasons,missing};
   }
   if(c.topic==='repair'){
    const told=(await tx.query("SELECT to_char(created_at AT TIME ZONE 'Asia/Kuala_Lumpur','YYYY-MM-DD') told_on FROM chat_messages WHERE tenancy_id=$1 AND author_id=$2 AND created_at<$3 AND position(lower($4) in lower(body))>0 ORDER BY created_at LIMIT 1",[t.id,c.claimant_id,c.created_at,c.item])).rows[0];

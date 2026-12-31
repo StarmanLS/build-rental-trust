@@ -13,6 +13,7 @@ export function addMonths(iso:string,n:number){const [y,m,d]=iso.split('-').map(
 /** Simple daily interest on the full deposit, rounded down to the sen. */
 export const interest=(minor:number,percent:number,from:string,to:string)=>Math.floor(minor*percent*Math.max(0,daysBetween(from,to))/36500);
 export const depositAmount=(rentMinor:number,plan:Plan)=>Math.round(rentMinor*plans[plan].months);
+export const ringgit=(minor:number)=>'RM '+(minor/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 export type SlipLine={amount:number,paidOn:string};
 export type Month={starts:string,due:string,amount:number,paid:number,paidOn:string|null,daysLate:number,state:'paid'|'part'|'overdue'|'due'|'upcoming'};
 /** Rent for each month, filled oldest first by the counted payments. A short last month is charged by the day. */

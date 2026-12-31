@@ -19,7 +19,7 @@ export class DepositService{
  async view(actor:string,tid:string){
   const t=await tenancyFor(this.db,actor,tid);await this.settle(tid);
   const d=await this.row(this.db,tid),today=this.today();if(!d)return {side:t.side,label:t.label,rent:t.rent,canPropose:t.status==='mutually_confirmed',deposit:null};
-  const cases=(await this.db.query('SELECT id,item,amount_minor amount,status,final_minor final FROM judge_cases WHERE deposit_id=$1 ORDER BY created_at',[d.id])).rows,entries=(await this.db.query("SELECT kind,amount_minor amount,to_char(entry_on,'YYYY-MM-DD') \"on\" FROM deposit_entries WHERE deposit_id=$1 ORDER BY entry_on,kind",[d.id])).rows;
+  const cases=(await this.db.query('SELECT id,item,amount_minor amount,status,final_minor final FROM judge_cases WHERE deposit_id=$1 ORDER BY created_at',[d.id])).rows,entries=(await this.db.query("SELECT kind,amount_minor amount,to_char(entry_on,'YYYY-MM-DD') \"on\" FROM deposit_entries WHERE deposit_id=$1 ORDER BY array_position(ARRAY['paid_in','to_tenant','to_landlord'],kind) NULLS LAST,array_position(ARRAY['interest_tenant','interest_landlord','interest_agency','interest_platform'],kind)",[d.id])).rows;
   const done=t.status==='completed',claimBy=done?addDays(t.closed!,CLAIM_DAYS):null,canClaim=done&&d.status==='held'&&!d.claims_waived_at&&today<=claimBy!;
   return {side:t.side,label:t.label,rent:t.rent,canPropose:t.status==='mutually_confirmed'&&['proposed','declined'].includes(d.status),deposit:{plan:d.plan,total:d.total_minor,agencyName:d.agency_name,status:d.status,heldOn:d.held_on,releasedOn:d.released_on,completed:done,claimBy,canClaim,cases,entries,interest:this.shares(d,d.released_on||today)}};
  }
