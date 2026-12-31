@@ -10,6 +10,8 @@
     "build": "next build",
     "test:postgres": "node --import tsx scripts/postgres-smoke.ts",
     "sample:reviews": "IDENTITY_PROVIDER=mock tsx scripts/sample-reviews.ts",
+    "sample:demo": "IDENTITY_PROVIDER=mock tsx scripts/sample-demo.ts",
+    "demo": "npm run sample:demo && npm run dev",
     "start": "IDENTITY_PROVIDER=${IDENTITY_PROVIDER:-mock} PREVIEW_BUILD=1 NEXT_TELEMETRY_DISABLED=1 tsx server/main.ts"
   },
   "dependencies": {
