@@ -10,7 +10,7 @@ The owner's rule: study 15 other products or sites for every part. This list sho
 | Payments, deposits, chat, renewals | Yes | `PAYMENTS-DEPOSITS-CHAT-AGREEMENTS.md` |
 | Tenancy agreement, home and business | Yes | `TENANCY-AGREEMENT-15.md` |
 | Sign-in and first steps | Not yet | |
-| Property listings and photos | Not yet | |
+| Property listings and photos | Yes | `LISTINGS-15.md` |
 | Viewings | Not yet | |
 | Invitations and tenancy setup | Not yet | |
 | Stamping | Options only | `../STAMPING-OPTIONS.md` |

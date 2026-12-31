@@ -27,7 +27,7 @@ try{
  // An agent with a missing document.
  await landlord();await button('Properties').click();await button(/Add a property/).first().click();
  await page.getByLabel('Property name and unit').fill(home);await page.getByLabel('Property address').fill(address);await page.getByLabel('Your relationship').selectOption('registered_agent');await button(/Save and continue/).click();
- await page.getByRole('heading',{name:/Listing details/}).waitFor();
+ await page.getByRole('heading',{name:/^Listing ·/}).waitFor();
  for(const [label,value] of [['Unit details','B-01'],['Monthly rent (MYR)','2100'],['Security deposit (MYR)','4200'],['Bedrooms','2'],['Bathrooms','1'],['Floor area (m²)','70'],['Occupancy capacity','4'],['Available from',later(30)],['Minimum tenancy (months)','12'],['Property description','A fictional home used for the browser check.']])await page.getByLabel(label,{exact:true}).fill(value);
  await page.getByLabel('Furnishing').selectOption('unfurnished');await button('Save listing draft').click();await page.getByText(/Draft saved/).waitFor();await button('Close dialog').click();
  await openCard('Verification & photos');await addEvidence('agent_registration');await page.getByText('Still needed').waitFor();assert.ok(await button('Submit for review').isDisabled());await page.locator('.document-checklist').scrollIntoViewIfNeeded();await shot('agent-missing-document');

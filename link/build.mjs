@@ -37,7 +37,7 @@ plugins:[{name:'shims',setup(b){
   return {contents:inj+s,loader:a.path.endsWith('x')?'tsx':'ts'}});
 }}]});
 for(const [a,b] of [['pglite.wasm','pglite.wasm'],['initdb.wasm','initdb.wasm'],['pglite.data','pglite-data.bin']])fs.copyFileSync(R+'/node_modules/@electric-sql/pglite/dist/'+a,'out/'+b);
-for(const f of ['vista-mutiara.jpg','una-residence.jpg','orion-condominium.jpg','residensi-far-east.jpg'])fs.copyFileSync(R+'/scripts/demo-photos/'+f,'out/'+f);
+for(const f of ['vista-mutiara.jpg','una-residence.jpg','orion-condominium.jpg','residensi-far-east.jpg','jalan-yau-tet-shin.jpg'])fs.copyFileSync(R+'/scripts/demo-photos/'+f,'out/'+f);
 fs.copyFileSync(R+'/app/globals.css','out/app.css');
 fs.writeFileSync('out/index.html',`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Rental Trust</title>

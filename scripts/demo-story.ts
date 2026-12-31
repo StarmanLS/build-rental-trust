@@ -24,7 +24,8 @@ import type {Reading} from '../server/slip-reader';
 import {exampleSlipSVG} from '../server/whatsapp';
 import type {DatabasePort} from '../server/db';
 import {accountKey,type IdentityConfig} from '../server/identity-config';
-import {buildings} from './demo-buildings';
+import {buildings,roomPhotos} from './demo-buildings';
+import {addHomes} from './demo-homes';
 export type StoryOptions={base:string,photo:(label:string)=>Promise<string>,progress?:(done:number)=>void,names?:[string,string,string],notes?:[string,string,string],emails?:[string,string,string],paper?:string};
 export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,photo,progress=()=>{},names=['Mei','Farid','Bright Homes'],notes=['Demo tenant','Demo landlord','Demo property agency'],emails=['demo-tenant@example.invalid','demo-landlord@example.invalid','demo-agency@example.invalid'],paper='Example document, not real'}:StoryOptions){
  const real=malaysiaToday();let now=real,reading:Partial<Reading>={},count=0;const clock=()=>now;
@@ -103,6 +104,8 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  await service.respond(mei as any,i4.id,{token:new URL(i4.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t4.id,{payeeName:'Farid Rahman',last4:'4321'});await deposits.propose(farid.id,t4.id,{plan:'2+0.5',agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t4.id,{accept:true,plan:'2+0.5'});await agreement(t4.id,false,[farid]);
  await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'apartment',bedrooms:1,bathrooms:1,furnished:'none',balcony:true,yard:false}));
  progress(0.97);
+ // Homes to rent, so Mei has places to look at.
+ await addHomes(pg,{landlord:farid.id,agent:agency.id},photo,roomPhotos);
  // 5. Mei shared their Passport with the agency, which opened it once.
  const passports=new PassportService(pg,base),sent=await passports.share(mei as any,{recipient:'Bright Homes',purpose:'Choosing a tenant for a new home',sections:['identity','history','reviews'],days:14});await passports.open(agency.id,sent.id,{token:new URL(sent.link!).hash.slice(1),accept:true});
 }

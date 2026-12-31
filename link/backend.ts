@@ -9,6 +9,8 @@ import {createHash,randomUUID} from './shims/crypto.js';
 import {setOptions} from './shims/pglite.js';
 import {BASE,setHandler,Buffer} from './shims/env.js';
 import {tellStory} from '@repo/scripts/demo-story';
+import {addHomes} from '@repo/scripts/demo-homes';
+import {roomPhotos} from '@repo/scripts/demo-buildings';
 const identity={mode:'mock',providerId:'test-sign-in',label:'Rental Trust account',issuer:BASE} as IdentityConfig;
 export let db:any;
 let userId:string|null=null;try{userId=localStorage.getItem('rental-trust-app:user')}catch{}
@@ -77,9 +79,13 @@ export async function start(options:any,photo:(name:string)=>Promise<Uint8Array>
     if(shared){const i:any=await service.invite(aina.id,t.id,{email:daniel.email});await service.respond({...daniel,emailVerified:true},i.id,{token:new URL(i.link).hash.slice(1),decision:'accept'})}
    }}
  await buildings(aina.id,photo);
+ const picture=async(label:string)=>Buffer.from(await photo(label.replace(/ [\d-]+$/,'').toLowerCase().replace(/ /g,'-')+'.jpg')).toString('base64');
  // One home at each stage of a tenancy, for a second landlord and tenant. Added once.
  if(!(await db.query("SELECT 1 FROM test_identity_people WHERE subject='demo-tenant'")).rows.length)
-  await tellStory(db,identity,{base:BASE,progress,names:['Mei Tan','Farid Rahman','Bright Homes'],emails:['mei.tan@rentaltrust.example','farid.rahman@rentaltrust.example','hello.brighthomes@rentaltrust.example'],notes:['Tenant, with a home in Vista Mutiara','Landlord, with four homes','Property agency'],paper:'Kept with the case',photo:async label=>Buffer.from(await photo(label.replace(/ [\d-]+$/,'').toLowerCase().replace(/ /g,'-')+'.jpg')).toString('base64')});
+  await tellStory(db,identity,{base:BASE,progress,names:['Mei Tan','Farid Rahman','Bright Homes'],emails:['mei.tan@rentaltrust.example','farid.rahman@rentaltrust.example','hello.brighthomes@rentaltrust.example'],notes:['Tenant, with a home in Vista Mutiara','Landlord, with four homes','Property agency'],paper:'Kept with the case',photo:picture});
+ // Homes to rent, for a copy saved before they were added. Skipped when they are already there.
+ const person=async(subject:string)=>(await db.query('SELECT user_id FROM auth_account WHERE account_id=$1',[accountKey(identity,subject)])).rows[0]?.user_id,landlord=await person('demo-landlord'),agent=await person('demo-agency');
+ if(landlord&&agent)try{await addHomes(db,{landlord,agent},picture,roomPhotos)}catch(e){console.error('Homes to rent skipped',e)}
  if(fresh)await db.query('DELETE FROM mail');
  mount();setHandler(handle);
 }

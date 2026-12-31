@@ -17,10 +17,10 @@ export function photoTour(p:Parameters<typeof roomsFor>[0],photos:Photo[]){
  return rooms;
 }
 /** The home's name without its unit number. The full address is shared later, by the landlord. */
-export const publicTitle=(label:string,kind:string)=>{const name=label.replace(/[\s,·–-]*(?:unit\s+|no\.?\s*)?[a-z]{0,2}-?\d{1,3}[a-z]?(?:[-/]\d{1,3}[a-z]?){1,2}\s*$/i,'').replace(/[\s,·–-]+[a-z]{1,2}-\d{1,3}\s*$/i,'').trim();return !name||checkText(name).fix.length?kind:name};
+export const publicTitle=(label:string,kind:string)=>{const name=label.replace(/[\s,·–-]*(?:unit\s+|no\.?\s*)?[a-z]{0,2}-?\d{1,3}[a-z]?(?:[-/]\d{1,3}[a-z]?){1,2}\s*$/i,'').replace(/[\s,·–-]+[a-z]{1,2}-\d{1,3}\s*$/i,'').replace(/(\b(?:jalan|jln|lorong|persiaran|lebuh\w*)\b.*?)[\s,]+\d+[a-z]?$/i,'$1').trim();return !name||checkText(name).fix.length?kind:name};
 /** Only the neighbourhood and city: no building number, street or postcode. */
-export function publicArea(address:string){
- const parts=address.split(',').map(s=>s.trim().replace(/^\d{5}\s+/,'')).filter(s=>s&&!/^malaysia$/i.test(s)),plain=parts.filter(s=>!/\d/.test(s)&&!/^(?:jalan|jln|lorong|persiaran|lebuh\w*|street)\b/i.test(s));
+export function publicArea(address:string,title=''){
+ const parts=address.split(',').map(s=>s.trim().replace(/^\d{5}\s+/,'')).filter(s=>s&&!/^malaysia$/i.test(s)),plain=parts.filter(s=>!/\d/.test(s)&&!/^(?:jalan|jln|lorong|persiaran|lebuh\w*|street)\b/i.test(s)&&low(s)!==low(title));
  return plain.slice(-2).join(', ')||'Area not stated';
 }
 const blank=(v:unknown)=>v===null||v===undefined||v==='';

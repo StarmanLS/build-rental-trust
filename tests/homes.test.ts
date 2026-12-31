@@ -22,9 +22,10 @@ async function listed(over:any={},withPhoto=true){
 const publish=(pid:string)=>svc.changeListingStatus('owner',pid,{status:'published'}),live=async(over:any={})=>{const h=await listed(over);await publish(h.pid);return h},ids=async(who='tenant')=>(await homes.list(who)).map((h:any)=>h.id);
 
 test('the public title and area never carry a unit, street or postcode',()=>{
- for(const [label,want] of [['Vista Mutiara, A-12-03','Vista Mutiara'],['Orion Condominium 21-3','Orion Condominium'],['Residence · A-10-02','Residence'],['Jalan Ampang residence','Jalan Ampang residence'],['12 Jalan Ampang','Apartment'],['A-12-03','Apartment'],['Villa 88','Villa 88']])assert.equal(publicTitle(label,'Apartment'),want);
+ for(const [label,want] of [['Vista Mutiara, A-12-03','Vista Mutiara'],['Orion Condominium 21-3','Orion Condominium'],['Residence · A-10-02','Residence'],['Jalan Ampang residence','Jalan Ampang residence'],['12 Jalan Ampang','Apartment'],['A-12-03','Apartment'],['Villa 88','Villa 88'],['Jalan Yau Tet Shin 24','Jalan Yau Tet Shin'],['Shop at Lorong Damai 7A','Shop at Lorong Damai']])assert.equal(publicTitle(label,'Apartment'),want);
  for(const [address,want] of [['12 Jalan Ampang, 50450 Kuala Lumpur','Kuala Lumpur'],['Residensi Far East, Kuchai Lama, Kuala Lumpur','Kuchai Lama, Kuala Lumpur'],['B-3-2, Jalan Kiara, Mont Kiara, Kuala Lumpur, Malaysia','Mont Kiara, Kuala Lumpur'],['12 Jalan Besar','Area not stated']])assert.equal(publicArea(address),want);
 });
+test('the area does not repeat the building',()=>{assert.equal(publicArea('Vista Mutiara, Kuala Lumpur','Vista Mutiara'),'Kuala Lumpur')});
 test('a visitor sees the home but not its address, pin or unit',async()=>{
  const {pid,x}=await live(),h=await homes.one('tenant',pid),all=JSON.stringify(h);
  assert.equal(h.title,'Vista Mutiara');assert.equal(h.area,'Kuala Lumpur');for(const secret of [x.address,x.unitDetails,'Jalan Merdeka','3.159','101.713','place-1'])assert.ok(!all.includes(secret),secret);assert.equal(h.available_on,'2027-02-01');assert.equal(h.mine,false);assert.equal((await homes.one('owner',pid)).mine,true);
