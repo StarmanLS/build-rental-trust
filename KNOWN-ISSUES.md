@@ -24,7 +24,8 @@
 | RT-034 | High | Agreement wording has not been checked by a Malaysian lawyer. | Legal review. | Real agreements |
 | RT-035 | High | Automatic stamping was tested only against a stand-in. | Open an agent account, then test one real agreement. | Real stamping |
 | RT-036 | Medium | Only the RM3 duty rate was checked against an LHDN document. | Compare the other rates and penalties in MyTax. | Real stamping |
-| RT-037 | Medium | A signed agreement cannot be renewed or amended. | Add renewal and amendment. | No |
+| RT-037 | Low | A signed change may need its own stamp. The app says so but does not stamp it. | Ask LHDN, then add it to stamping. | No |
+| RT-038 | Low | The deposit is not topped up when a renewal raises the rent. | Decide with the owner. | No |
 | RT-004 | High | Production email and trusted proxy policy incomplete. Sign-in limits share one count for all visitors, because the client address is not trusted yet. | Configure before real users. | Production |
 | RT-002 | High | Hosted PostgreSQL and deployment remain unverified. | Validate in deployment stage. | Deployment |
 | RT-005/006/007/009 | Medium | Legal/privacy pilot, full handover, broad accessibility/security acceptance and research bundle remain open. | Continue staged roadmap. | Release |

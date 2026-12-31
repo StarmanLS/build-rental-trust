@@ -11,7 +11,9 @@
 
 ## To build
 
-1. Renewing and amending a signed agreement.
-2. Maintenance requests.
+1. Area photos in the move-in and move-out record, from a template.
+2. Repairs.
 3. Rental Passport and controlled sharing.
 4. Hosting, which WhatsApp and automatic stamping need.
+
+The full list and its percentage are in `docs/MVP-PLAN.md`.

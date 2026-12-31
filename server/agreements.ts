@@ -9,13 +9,13 @@ import {checkText} from './review-text';
 import {stampBy} from './stamp-duty';
 import {tenancyFor,uuid,type Tenancy} from './tenancy-access';
 const oneOf=<T extends object>(o:T)=>z.enum(Object.keys(o) as [string,...string[]]) as unknown as z.ZodType<keyof T>;
-const optionsInput=z.object({
+export const optionsInput=z.object({
  ownerName:z.string().trim().max(100).default(''),furnishing:oneOf(choices.furnishing),bills:oneOf(choices.bills),repairLimit:z.number().int().min(0).max(1000),
  occupants:z.number().int().min(1).max(12),pets:oneOf(choices.pets),smoking:oneOf(choices.smoking),noticeMonths:z.number().int().min(1).max(3),dutyPayer:oneOf(choices.dutyPayer),extra:z.string().trim().max(1500).default(''),
 }).strict();
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
 const row="SELECT id,version,options,body,sha256,status,change_note,to_char(signed_on,'YYYY-MM-DD') signed_on,created_at FROM agreements WHERE tenancy_id=$1 AND status IN ('offered','signed')";
-const fullName=z.string().trim().min(3).max(100).regex(/\p{L}.*\p{L}/u,'Enter your full name');
+export const fullName=z.string().trim().min(3).max(100).regex(/\p{L}.*\p{L}/u,'Enter your full name');
 /**
  * One agreement at a time for a confirmed tenancy. The landlord's side writes it, both people sign the same exact words,
  * and any change makes a new version without signatures.
@@ -28,12 +28,14 @@ export class AgreementService{
   const r=(await tx.query(`SELECT p.address,p.kind,(SELECT name FROM auth_user WHERE id=t.creator_id) landlord,(SELECT name FROM auth_user WHERE id=$2) tenant,a.payee_name,d.plan,d.total_minor,d.status,(SELECT c.role FROM claims c WHERE c.property_id=p.id AND c.user_id=t.creator_id) claim FROM tenancies t JOIN properties p ON p.id=t.property_id LEFT JOIN rent_accounts a ON a.tenancy_id=t.id LEFT JOIN deposits d ON d.tenancy_id=t.id WHERE t.id=$1`,[t.id,t.tenantId])).rows[0];
   return {owns:r.claim==='owner',facts:{landlord:r.landlord,tenant:r.tenant,owner:r.claim==='owner'?'':o.ownerName,label:t.label,address:r.address,kind:r.kind,start:t.start,last:t.last,rent:t.rent,payee:r.payee_name||'',deposit:['agreed','held'].includes(r.status)?{plan:r.plan,total:r.total_minor}:null}};
  }
+ /** After a renewal, start from the choices in the last period, with the changes both people signed. */
+ private async earlier(tid:string):Promise<Options|undefined>{const r=(await this.db.query("SELECT a.options,(SELECT json_agg(c.items ORDER BY c.number) FROM agreement_changes c WHERE c.agreement_id=a.id AND c.status='signed') items FROM renewals r JOIN agreements a ON a.tenancy_id=r.tenancy_id AND a.status='signed' WHERE r.new_tenancy_id=$1",[tid])).rows[0];return r&&Object.assign({},r.options,...(r.items||[]))}
  private open(t:Tenancy){return ['mutually_confirmed','ending'].includes(t.status)}
  async view(actor:string,tid:string){
   const t=await tenancyFor(this.db,actor,tid),a=(await this.db.query(row,[tid])).rows[0],{facts,owns}=await this.facts(this.db,t,defaults),signatures=a?await this.signatures(this.db,a.id):[];
   // A deposit or account agreed later is not in the signed words, so say so instead of changing them.
   const now=a&&writeAgreement({...facts,owner:JSON.parse(a.body).facts.owner},a.options),outdated=!!a&&a.status==='offered'&&JSON.stringify(now)!==a.body;
-  return {side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),needsOwnerName:!owns,options:a?.options||defaults,
+  return {side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),needsOwnerName:!owns,options:a?.options||(await this.earlier(tid))||defaults,
    agreement:a?{id:a.id,version:a.version,status:a.status,body:JSON.parse(a.body) as Body,sha256:a.sha256,changeNote:a.change_note,signedOn:a.signed_on,stampBy:a.signed_on?stampBy(a.signed_on):null,createdAt:a.created_at,signatures,outdated}:null};
  }
  async write(actor:string,tid:string,body:unknown){

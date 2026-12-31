@@ -4,6 +4,7 @@ import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {request as nodeRequest} from 'node:http';
 import {randomUUID} from 'node:crypto';
+import {malaysiaToday} from '../server/dates';
 import {RentalService} from '../server/domain';
 import {newPerson,startTestApp,type TestApp} from './helpers/mock-sign-in';
 let app:TestApp,db:TestApp['db'],base:string,network:string,tid:string,draftId:string;
@@ -74,6 +75,13 @@ test('HTTP agreement and stamping are for the two people only, and the agent add
  assert.equal((await post(base+'/stamp-send',{copies:0,agree:true},'tenant')).status,409);for(const actor of ['owner','tenant'])assert.equal((await post(`/api/v1/agreements/${a.id}/sign`,name,actor)).status,200);
  const pdf=await request(`/api/v1/agreements/${a.id}/pdf`,{actor:'tenant'});assert.equal(pdf.headers.get('content-type'),'application/pdf');assert.match(pdf.headers.get('content-disposition')!,/^attachment/);assert.equal((await post(base+'/stamp-send',{copies:0,agree:true},'tenant')).status,201);
  for(const method of ['GET','POST'])assert.equal((await request('/webhooks/stamping',{method,actor:'none'})).status,404);
+});
+test('HTTP renewals and agreement changes are for the two people only',async()=>{
+ const base=`/api/v1/tenancies/${tid}`,change={items:{occupants:5},extra:'',effectiveOn:malaysiaToday(),fullName:'Full Name',agree:true},offer={endDate:'2027-01-01',rent:1000};
+ for(const p of ['/renewal','/agreement-changes']){assert.equal((await request(base+p,{actor:'none'})).status,401);assert.equal((await request(base+p,{actor:'other'})).status,404);assert.equal((await request(base+p,{actor:'tenant'})).status,200)}
+ for(const [actor,status] of [['none',401],['other',404]] as const){assert.equal((await post(base+'/renewal',offer,actor)).status,status);assert.equal((await post(base+'/agreement-changes',change,actor)).status,status)}
+ const missing='00000000-0000-4000-8000-000000000000';for(const p of ['renewals','agreement-changes']){assert.equal((await post(`/api/v1/${p}/${missing}/answer`,{decision:'decline'},'none')).status,401);assert.equal((await post(`/api/v1/${p}/${missing}/answer`,{decision:'decline'},'other')).status,404)}
+ assert.equal((await request(`/api/v1/agreement-changes/${missing}/pdf`,{actor:'other'})).status,404);
 });
 test('HTTP reviews: signed-out and unrelated people are refused, and an early review never leaks',async()=>{
  const url=`/api/v1/tenancies/${tid}/review`,answers=(keys:string[])=>Object.fromEntries(keys.map(k=>[k,4])),body={person:{answers:answers(['communication','repairs','agreement','described','deposit']),rentAgain:'yes',comment:'EARLYWORDS and calm.'},property:{answers:answers(topics.property.map(t=>t[0])),comment:''}};
