@@ -56,15 +56,18 @@ server.use('/webhooks/stamping',express.raw({type:()=>true,limit:'1mb'}),async(r
 });
 server.use('/api/v1',express.json({limit:'3mb'}));
 const limits=new Map<string,{count:number,until:number}>();
+/** Each person has their own limit, so people who share one internet address do not block each other. */
+function count(key:string,most:number){const now=Date.now();if(limits.size>20000)for(const [k,v] of limits)if(v.until<now)limits.delete(k);let l=limits.get(key);if(!l||l.until<now){l={count:0,until:now+60000};limits.set(key,l)}if(++l.count>most)throw new DomainError(429,'Too many requests. Try again in one minute.')}
 server.use('/api/v1',async(req:any,res:any)=>{
  try{
  const origin=req.headers.origin;
  if(!['GET','HEAD'].includes(req.method)&&origin!==baseURL)throw new DomainError(403,'Request origin is not allowed');
- const key=req.ip+req.path;const now=Date.now();let l=limits.get(key);if(!l||l.until<now){l={count:0,until:now+60000};limits.set(key,l)}if(++l.count>120)throw new DomainError(429,'Too many requests. Try again in one minute.');
+ count(`address ${req.ip} ${req.path}`,1200);
  if(req.path==='/health')return res.json({app:'rental-trust-local',synthetic:true});
  // Local mail sink is intentionally operator-visible, contains synthetic mail only, and never exists in a production server.
  if(req.path==='/local-mail'&&req.method==='GET')return res.json((await pg.query('SELECT id,recipient,subject,link,created_at FROM mail ORDER BY created_at DESC LIMIT 50')).rows);
  const session=await auth.api.getSession({headers:fromNodeHeaders(req.headers)});
+ count(`${session?`person ${session.user.id}`:`guest ${req.ip}`} ${req.path}`,120);
  // The screens ask this first. The label describes how the person signed in, never a verified identity.
  if(req.path==='/me'&&req.method==='GET')return res.json({identity:identityView,signedIn:!!session,...(session?{name:session.user.name,contactEmail:await contactEmail.status(session.user)}:{})});
  if(!session)throw new DomainError(401,'Please sign in');

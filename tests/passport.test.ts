@@ -61,6 +61,12 @@ test('a tenant with no history gets a true and empty record',async()=>{const m=a
 test('the data copy holds my own records, not another person’s words, and cannot run code',async()=>{
  await db.pg.query("UPDATE auth_user SET name='<script>x</script>' WHERE id='fresh'");assert.ok(!(await myData(db.pg,'fresh')).includes('<script>'));const f=await myData(db.pg,'tenant');for(const mine of ['Daniel Wong','12 Jalan Rahsia','RM 4,321.00','Puan Lim','Reader Person'])assert.ok(f.includes(mine),mine);const o=await myData(db.pg,'other');assert.ok(!o.includes('Rahsia')&&!o.includes('Daniel'));
 });
+test('HTTP: two people at one address do not use up each other’s requests, and one person is still limited',async()=>{
+ const app=await startTestApp();try{const get=(cookie:string,path='/api/v1/dashboard')=>fetch(app.network+path,{headers:{host:new URL(app.base).host,cookie}}).then(async r=>{await r.arrayBuffer();return r.status}),many=async(n:number,f:()=>Promise<number>)=>{const out:number[]=[];while(out.length<n)out.push(...await Promise.all(Array.from({length:Math.min(20,n-out.length)},f)));return out};
+  const a=(await newPerson(app,'Office One','office-one@example.invalid')).cookieHeader,b=(await newPerson(app,'Office Two','office-two@example.invalid')).cookieHeader;const mine=await many(130,()=>get(a));assert.ok(mine.includes(200)&&mine.includes(429));assert.equal(await get(a),429);assert.equal(await get(b),200);
+  const guests=await many(130,()=>get(''));assert.ok(guests.includes(401)&&guests.includes(429));
+ }finally{await app.close()}
+});
 test('HTTP: signed-out people are refused, and pages are kept out of search engines',async()=>{
  const app=await startTestApp();try{const call=(path:string,cookie='',body?:unknown):Promise<Response>=>fetch(app.network+path,{method:body?'POST':'GET',headers:{host:new URL(app.base).host,origin:app.base,cookie,...(body?{'content-type':'application/json'}:{})},body:body?JSON.stringify(body):undefined});
   const a=(await newPerson(app,'Pass One','pass-one@example.invalid')).cookieHeader,b=(await newPerson(app,'Pass Two','pass-two@example.invalid')).cookieHeader;for(const p of ['/api/v1/passport','/api/v1/my-data','/api/v1/passport/received'])assert.equal((await call(p)).status,401);

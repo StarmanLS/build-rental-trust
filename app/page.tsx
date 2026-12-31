@@ -30,7 +30,8 @@ export default function Page(){
  const [shareLink,setShareLink]=useState('');
  const [passport,setPassport]=useState<{id:string,token?:string}|null>(null);
  async function api(path:string,body?:unknown){const r=await fetch('/api/v1'+path,{method:body?'POST':'GET',headers:body?{'Content-Type':'application/json'}:undefined,body:body?JSON.stringify(body):undefined});const j=await r.json();if(!r.ok)throw new Error(j.message||'Unable to complete request');return j}
- async function refresh(){try{const m=await api('/me');latestMe.current=m;setMe(m);if(!m.signedIn||!m.contactEmail.confirmed){setData(null);return null}const d=await api('/dashboard');setData(d);return d}catch{latestMe.current=null;setMe(null);setData(null);return null}finally{setLoading(false)}}
+ const loads=useRef(0),looked=useRef(0);
+ async function refresh(){loads.current++;try{const m=await api('/me');latestMe.current=m;setMe(m);if(!m.signedIn||!m.contactEmail.confirmed){setData(null);return null}const d=await api('/dashboard');setData(d);return d}catch{return null}finally{setLoading(false)}}
  async function confirmEmail(){const m=latestMe.current,link=m?.signedIn&&readPending('confirm-email');if(!link)return;clearPending('confirm-email');if(!m.contactEmail.confirmed)await act(()=>api('/me/contact-email/confirm',link),'Contact email confirmed.')}
  useEffect(()=>{
   const q=new URLSearchParams(location.search),token=location.hash.slice(1),problem=q.get('error');
@@ -45,6 +46,8 @@ export default function Page(){
  },[]);
  // On a phone the tabs scroll sideways, so bring the open one into sight.
  useEffect(()=>{document.querySelector('.workspace-tabs .selected')?.scrollIntoView({inline:'center',block:'nearest'})},[view,!!data]);
+ // The other person may have answered meanwhile, so look again when a tab is opened or the window comes back.
+ useEffect(()=>{if(!data)return;const look=()=>{if(document.visibilityState==='hidden')return;if(Date.now()-looked.current<500)return;looked.current=Date.now();const n=++loads.current;api('/dashboard').then(d=>{if(n===loads.current)setData((now:any)=>now?d:now)},()=>{})};look();window.addEventListener('focus',look);return()=>window.removeEventListener('focus',look)},[view,!!data]);
  function closeInvite(){clearPending('invite');setInvite(null)}
  async function signIn(){setBusy(true);setError('');setNotice('');try{await startSignIn(me.identity.providerId)}catch(e){setError(e instanceof Error?e.message:'Please try again');setBusy(false)}}
  async function act(fn:()=>Promise<unknown>,success?:string){setBusy(true);setError('');try{await fn();if(success)setNotice(success);await refresh()}catch(e){setError(e instanceof Error?e.message:'Please try again')}finally{setBusy(false)}}
