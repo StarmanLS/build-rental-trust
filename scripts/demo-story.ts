@@ -105,7 +105,7 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'apartment',bedrooms:1,bathrooms:1,furnished:'none',balcony:true,yard:false}));
  progress(0.97);
  // Homes to rent, so Mei has places to look at.
- await addHomes(pg,{landlord:farid.id,agent:agency.id},photo,roomPhotos);
+ await addHomes(pg,{landlord:farid.id,agent:agency.id,tenant:mei.id},photo,roomPhotos);
  // 5. Mei shared their Passport with the agency, which opened it once.
  const passports=new PassportService(pg,base),sent=await passports.share(mei as any,{recipient:'Bright Homes',purpose:'Choosing a tenant for a new home',sections:['identity','history','reviews'],days:14});await passports.open(agency.id,sent.id,{token:new URL(sent.link!).hash.slice(1),accept:true});
 }

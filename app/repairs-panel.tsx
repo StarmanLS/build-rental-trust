@@ -3,7 +3,7 @@ import {useState,type FormEvent} from 'react';
 import {repairKinds,urgencies,visitTimes} from '../server/repair-guide';
 import {NoTenancy,PhotoStrip,day,rm,toPicture,usePicked,useRecords,type Props} from './money-panels';
 import Icon from './ui-icon';
-import KindArt from './repair-art';
+import {Art,KindArt} from './topic-art';
 const state=(x:any,side:string):[string,string]=>({reported:side==='landlord'?['Your answer is needed','amber']:['Waiting for the landlord','neutral'],offered:side==='tenant'?['Check the plan','amber']:['Waiting for the tenant','neutral'],agreed:['Visit agreed','green'],done:side==='tenant'?['Is it fixed?','amber']:['Tenant is checking','neutral'],closed:['Fixed','green'],declined:['Declined','neutral'],withdrawn:['Withdrawn','neutral']} as Record<string,[string,string]>)[x.status];
 const said:Record<string,string>={report:'Reported',offer:'Planned a visit',agree:'Agreed to the visit',change:'Asked for another plan',decline:'Declined',done:'Said it is finished',confirm:'Confirmed it is fixed',not_fixed:'Said it is not fixed',withdraw:'Withdrew the report'};
 const planText=(p:any)=>`${day(p.visitOn)}, ${visitTimes[p.visitTime].toLowerCase()}. The ${p.payer} pays${p.cost===null?'. The price is not known yet':`, about ${rm(p.cost)}`}.`;
@@ -15,10 +15,10 @@ export default function RepairsPanel(p:Props){
  return <section className="records-section money repairs"><div className="section-heading"><h2>Repairs</h2>{pick}</div>{r.messages}
   {!d?r.waiting:<>
    {d.canReport&&(adding===id?<ReportForm busy={r.busy} close={()=>setAdding('')} save={async(f,kind)=>{if(await r.run(async()=>p.api(`/tenancies/${id}/repairs`,{kind,area:f.get('area'),item:f.get('item'),urgency:f.get('urgency'),description:f.get('description'),photos:await pictures(f)}),'Sent. Your landlord can see it now.'))setAdding('')}}/>:open.length>0&&<button className="primary" onClick={()=>setAdding(id)}><Icon name="plus"/>Report a repair</button>)}
-   {!open.length&&adding!==id&&<div className="empty-state"><Icon name="check"/><h3>Nothing is waiting to be fixed.</h3><p>{d.starts?`Repairs can be reported from ${day(d.starts)}, when the tenancy starts.`:d.side==='tenant'?'Report a problem with a photo. You will both see each step until it works again.':'When your tenant reports a problem, it appears here with photos.'}</p>{d.canReport&&<button className="primary" onClick={()=>setAdding(id)}>Report a repair</button>}</div>}
+   {!open.length&&adding!==id&&<div className="empty-state"><Art name="tools"/><h3>Nothing is waiting to be fixed.</h3><p>{d.starts?`Repairs can be reported from ${day(d.starts)}, when the tenancy starts.`:d.side==='tenant'?'Report a problem with a photo.':'When your tenant reports a problem, it appears here with photos.'}</p>{d.canReport&&<button className="primary" onClick={()=>setAdding(id)}>Report a repair</button>}</div>}
    {open.map((x:any)=><RepairCard key={x.id} x={x} d={d} r={r} api={p.api}/>)}
    {past.length>0&&<><button className="text-button" aria-expanded={old} onClick={()=>setOld(!old)}>{old?'Hide':'Show'} {past.length} finished {past.length===1?'repair':'repairs'}</button>{old&&past.map((x:any)=><RepairCard key={x.id} x={x} d={d} r={r} api={p.api}/>)}</>}
-   <p className="evidence-note"><Icon name="shield"/> In danger, call 999 first. Answer times here are a guide from Rental Trust, not a legal limit.</p>
+   <p className="evidence-note"><Icon name="shield"/> In danger, call 999 first.</p>
   </>}</section>;
 }
 function ReportForm({busy,close,save}:{busy:boolean,close:()=>void,save:(f:FormData,kind:string)=>void}){

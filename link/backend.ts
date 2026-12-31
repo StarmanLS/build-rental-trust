@@ -84,8 +84,8 @@ export async function start(options:any,photo:(name:string)=>Promise<Uint8Array>
  if(!(await db.query("SELECT 1 FROM test_identity_people WHERE subject='demo-tenant'")).rows.length)
   await tellStory(db,identity,{base:BASE,progress,names:['Mei Tan','Farid Rahman','Bright Homes'],emails:['mei.tan@rentaltrust.example','farid.rahman@rentaltrust.example','hello.brighthomes@rentaltrust.example'],notes:['Tenant, with a home in Vista Mutiara','Landlord, with four homes','Property agency'],paper:'Kept with the case',photo:picture});
  // Homes to rent, for a copy saved before they were added. Skipped when they are already there.
- const person=async(subject:string)=>(await db.query('SELECT user_id FROM auth_account WHERE account_id=$1',[accountKey(identity,subject)])).rows[0]?.user_id,landlord=await person('demo-landlord'),agent=await person('demo-agency');
- if(landlord&&agent)try{await addHomes(db,{landlord,agent},picture,roomPhotos)}catch(e){console.error('Homes to rent skipped',e)}
+ const person=async(subject:string)=>(await db.query('SELECT user_id FROM auth_account WHERE account_id=$1',[accountKey(identity,subject)])).rows[0]?.user_id,landlord=await person('demo-landlord'),agent=await person('demo-agency'),tenant=await person('demo-tenant');
+ if(landlord&&agent)try{await addHomes(db,{landlord,agent,tenant},picture,roomPhotos)}catch(e){console.error('Homes to rent skipped',e)}
  if(fresh)await db.query('DELETE FROM mail');
  mount();setHandler(handle);
 }
