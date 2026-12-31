@@ -101,12 +101,12 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-04-015 | Sign the agreement. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-016 | Complete applicable stamping. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-017 | Perform property handover. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-04-018 | Track rent payments. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-04-018 | Track rent payments. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Monthly schedule, slips and landlord confirmation; local synthetic data only |
 | MB-04-019 | Manage maintenance. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-020 | Record rental events. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-04-021 | Resolve disputes. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-04-021 | Resolve disputes. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Case, answer, suggested outcome, person review; local synthetic data only |
 | MB-04-022 | Complete move-out inspection. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-04-023 | Settle the deposit. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-04-023 | Settle the deposit. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Pretend money only; licensed partner needed; local synthetic data only |
 | MB-04-024 | Submit fair reviews. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-025 | Build verified rental history. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-026 | Share selected rental records with permission. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -258,9 +258,9 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-13-003 | Landlord details | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-004 | Tenant details | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-005 | Rental amount | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-13-006 | Deposit amount | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-13-006 | Deposit amount | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Deposit plan and amount on the tenancy; local synthetic data only |
 | MB-13-007 | Rental period | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-13-008 | Payment dates | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-13-008 | Payment dates | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Due dates for each month; local synthetic data only |
 | MB-13-009 | Maintenance responsibilities | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-010 | Utilities | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-011 | Property rules | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -281,7 +281,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-14-003 | Duty estimation where supported | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-14-004 | Submission preparation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-14-005 | Submission status | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-14-006 | Payment status | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-14-006 | Payment status | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; State for each month; local synthetic data only |
 | MB-14-007 | Official reference numbers | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-14-008 | Official certificate storage | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-14-009 | Stamping history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -323,16 +323,16 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-17 | Full section contract, including all prose constraints; see source lines 727–778 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
 | MB-17-001 | Expected rent | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-17-002 | Due dates | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-17-003 | Payment amounts | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-17-004 | Partial payments | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-17-003 | Payment amounts | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Read from the slip or confirmed by the landlord; local synthetic data only |
+| MB-17-004 | Partial payments | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Part-paid months; local synthetic data only |
 | MB-17-005 | Payment methods | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-17-006 | Receipts | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-17-007 | Transaction references | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-17-008 | Payment confirmation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-17-008 | Payment confirmation | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Landlord confirms or rejects; local synthetic data only |
 | MB-17-009 | Overdue records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-17-010 | Refunds | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-17-011 | Disputes | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-17-012 | Payment history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-17-012 | Payment history | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Slips and months listed; local synthetic data only |
 | MB-17-013 | Upcoming | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-17-014 | Due | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-17-015 | Pending | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -381,16 +381,16 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-19-007 | Damage reports | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-19-008 | Maintenance history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-19-009 | Utility balances | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-19-010 | Deposit calculations | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-19-010 | Deposit calculations | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Fixed rules and four interest shares; local synthetic data only |
 | MB-19-011 | Proposed deductions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-19-012 | Supporting evidence | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-19-013 | Tenant responses | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-19-014 | Refund records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-19-015 | Disputes | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-20 | Full section contract, including all prose constraints; see source lines 860–917 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
-| MB-20-001 | Deposit deductions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-20-001 | Deposit deductions | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Only by an accepted or decided case; local synthetic data only |
 | MB-20-002 | Property damage | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-20-003 | Rent payments | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-20-003 | Rent payments | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Slips and months; local synthetic data only |
 | MB-20-004 | Maintenance | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-005 | Keys | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-006 | Access cards | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -442,7 +442,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-21-017 | Identity verification exceptions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-21-018 | Property ownership conflicts | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-21-019 | Serious review disputes | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-21-020 | Deposit disagreements | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-21-020 | Deposit disagreements | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Decided by a person when either asks; local synthetic data only |
 | MB-21-021 | Legal disputes | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-21-022 | High-impact account restrictions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-21-023 | Sensitive data disclosure | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |

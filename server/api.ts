@@ -1,3 +1,4 @@
+import {randomUUID} from 'node:crypto';
 import express from 'express';
 import {toNodeHandler,fromNodeHeaders} from 'better-auth/node';
 import type {createAuth} from './auth';
@@ -8,6 +9,15 @@ import {HandoverService} from './handover';
 import {PropertyVerificationService} from './property-verification';
 import {LifecycleService} from './lifecycle';
 import {ReviewService} from './reviews';
+import sharp from 'sharp';
+import {loadAssistant} from './ai/claude';
+import {DepositService} from './deposits';
+import {JourneyService} from './journey';
+import {JudgeService} from './judge';
+import {PaymentService} from './payments';
+import {loadWhatsAppConfig,exampleSlipSVG,WhatsAppGateway,WhatsAppService} from './whatsapp';
+import {tenancyFor} from './tenancy-access';
+import {malaysiaToday} from './dates';
 import {mapsConfig} from './maps';
 import {ContactEmailService} from './identity-accounts';
 import type {IdentityConfig} from './identity-config';
@@ -17,10 +27,18 @@ import {ZodError} from 'zod';
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
  const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
 server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
 server.use('/api/auth',toNodeHandler(auth));
+// WhatsApp signs the exact bytes it sends, so this reads them before any parsing. Without settings the address does not exist.
+server.use('/webhooks/whatsapp',express.raw({type:()=>true,limit:'1mb'}),async(req:any,res:any)=>{
+ if(!gateway)return res.status(404).json({message:'Not available'});
+ if(req.method==='GET'){const challenge=gateway.verify(req.query);return challenge===null?res.sendStatus(403):res.type('text/plain').send(challenge)}
+ if(req.method!=='POST')return res.sendStatus(405);
+ try{await gateway.handle(req.body,req.headers['x-hub-signature-256']);res.sendStatus(200)}catch(e){if(e instanceof DomainError)return res.sendStatus(e.status);console.error('WhatsApp message failed:',e instanceof Error?e.message:'unknown');res.sendStatus(500)}
+});
 server.use('/api/v1',express.json({limit:'3mb'}));
 const limits=new Map<string,{count:number,until:number}>();
 server.use('/api/v1',async(req:any,res:any)=>{
@@ -40,7 +58,42 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(!session.user.emailVerified)throw new DomainError(403,'Confirm your contact email first');
  if(!session.user.email.endsWith('@example.invalid'))throw new DomainError(403,'Use a synthetic @example.invalid account in this preview');
  const user=session.user;
- if(req.path==='/dashboard'&&req.method==='GET'){const news=await reviews.notices(user.id),board=await service.dashboard(user);return res.json({...board,nextSteps:[...board.nextSteps,...news.steps],reviewCounts:news.published,reviewer:await propertyReview.isReviewer(user.id),user})}
+ if(req.path==='/dashboard'&&req.method==='GET'){const [news,money]=await Promise.all([reviews.notices(user.id),journey.notices(user.id)]),board=await service.dashboard(user);return res.json({...board,nextSteps:[...board.nextSteps,...money,...news.steps],reviewCounts:news.published,reviewer:await propertyReview.isReviewer(user.id),user})}
+ const picture=(png:Buffer)=>{res.setHeader('Content-Type','image/png');return res.send(png)};
+ if(req.path==='/payments'&&req.method==='GET')return res.json(await payments.business(user.id,String(req.query.month||malaysiaToday().slice(0,7))));
+ if(req.path==='/agency-deposits'&&req.method==='GET')return res.json(await deposits.agency(user.id));
+ if(req.path==='/judge-cases'&&req.method==='GET')return res.json(await judge.queue(user.id));
+ const nm=req.path.match(/^\/(tenancies|slips|judge-cases|judge-files)\/([^/]+)\/(journey|chat|judge-cases|payments|slips|rent-account|whatsapp-code|whatsapp|example-slip|deposit|deposit-answer|deposit-pay-in|deposit-return|answer|picture|files|response|decision)$/);
+ if(nm){const [,on,nid,action]=nm,call=req.method+' '+on+'/'+action;
+  if(call==='GET tenancies/journey')return res.json(await journey.view(user.id,nid));
+  if(call==='GET tenancies/chat')return res.json(await judge.chat(user.id,nid));
+  if(call==='POST tenancies/chat')return res.json(await judge.say(user.id,nid,req.body));
+  if(call==='POST tenancies/judge-cases')return res.status(201).json(await judge.open(user.id,nid,req.body));
+  if(call==='POST judge-cases/answer')return res.json(await judge.answer(user.id,nid,req.body));
+  if(call==='POST judge-cases/files')return res.status(201).json(await judge.addFile(user.id,nid,req.body));
+  if(call==='GET judge-cases/files')return res.json(await judge.files(user.id,nid));
+  if(call==='GET judge-files/picture')return picture(await judge.picture(user.id,nid));
+  if(call==='POST judge-cases/response')return res.json(await judge.respond(user.id,nid,req.body));
+  if(call==='POST judge-cases/decision')return res.json(await judge.decide(user.id,nid,req.body));
+  if(call==='GET tenancies/payments')return res.json({...await payments.view(user.id,nid),simulator:identity.mode==='mock'});
+  if(call==='POST tenancies/slips')return res.status(201).json(await payments.submit(user.id,nid,req.body));
+  if(call==='POST tenancies/rent-account')return res.json(await payments.saveAccount(user.id,nid,req.body));
+  if(call==='POST tenancies/whatsapp-code')return res.json(await payments.linkCode(user.id,nid));
+  if(call==='POST slips/answer')return res.json(await payments.answer(user.id,nid,req.body));
+  if(call==='GET slips/picture')return picture(await payments.picture(user.id,nid));
+  if(call==='GET tenancies/deposit')return res.json(await deposits.view(user.id,nid));
+  if(call==='POST tenancies/deposit')return res.json(await deposits.propose(user.id,nid,req.body));
+  if(call==='POST tenancies/deposit-answer')return res.json(await deposits.respond(user.id,nid,req.body));
+  if(call==='POST tenancies/deposit-pay-in')return res.json(await deposits.payIn(user.id,nid));
+  if(call==='POST tenancies/deposit-return')return res.json(await deposits.waive(user.id,nid));
+  // The simulator stands in for a phone during local testing. It uses the same steps as the real service.
+  if(identity.mode==='mock'&&['whatsapp','example-slip'].includes(action)){
+   const t=await tenancyFor(pg,user.id,nid),phone='test-'+user.id;if(t.side!=='tenant')throw new DomainError(403,'The tenant uses this chat');
+   if(call==='GET tenancies/whatsapp')return res.json(await whatsapp.conversation(phone));
+   if(call==='POST tenancies/whatsapp'){const text=typeof req.body?.text==='string'?req.body.text.slice(0,1000):undefined,img=typeof req.body?.imageBase64==='string'?req.body.imageBase64:null;if(!text&&!img)throw new DomainError(422,'Write a message or choose a picture');await whatsapp.receive({id:'test-'+randomUUID(),phone,text,...(img?{image:async()=>img}:{})});return res.json(await whatsapp.conversation(phone))}
+   if(call==='GET tenancies/example-slip'){const v=await payments.view(user.id,nid),next=v.months.find(m=>m.state!=='paid');return picture(await sharp(Buffer.from(exampleSlipSVG({amount:next?next.amount-next.paid:t.rent,paidOn:malaysiaToday(),payee:v.account?.payee_name||'ACCOUNT NOT SET',last4:v.account?.last4||'0000',reference:'EX'+Date.now().toString().slice(-10)}))).png().toBuffer())}
+  }
+ }
  if(req.path==='/reviews'&&req.method==='GET')return res.json(await reviews.mine(user.id));
  if(req.path==='/review-cases'&&req.method==='GET')return res.json(await reviews.queue(user.id));
  const rm=req.path.match(/^\/(tenancies|reviews|review-cases|properties|invitations)\/([^/]+)\/(review|reply|report|decision|appeal|reviews)$/);

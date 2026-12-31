@@ -1,3 +1,5 @@
+import sharp from 'sharp';
+import {topics} from '../server/review-questions';
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
 import {request as nodeRequest} from 'node:http';
@@ -54,13 +56,22 @@ test('HTTP lifecycle routes refuse signed-out, unrelated and one-sided callers, 
  const dispute=await (await post(path+'/disputes',{reason},'tenant')).json();assert.equal((await post(`/api/v1/disputes/${dispute.id}/resolve`,{})).status,403);assert.equal((await post(`/api/v1/disputes/${dispute.id}/resolve`,{},'other')).status,404);assert.equal((await post(`/api/v1/disputes/${dispute.id}/resolve`,{},'tenant')).status,200);
 });
 test('HTTP flagged locations are for reviewers only',async()=>{assert.equal((await request('/api/v1/location-reviews',{actor:'none'})).status,401);assert.equal((await request('/api/v1/location-reviews')).status,403);const p=(await db.pg.query('SELECT property_id FROM tenancies WHERE id=$1',[tid])).rows[0].property_id;assert.equal((await post(`/api/v1/properties/${p}/location-decision`,{decision:'confirmed',reason:'Not a reviewer at all',revision:1})).status,403)});
+test('HTTP chat, payments, deposit, judge and pictures are for the two people only; WhatsApp is closed',async()=>{
+ const base=`/api/v1/tenancies/${tid}`,png=(await sharp({create:{width:30,height:30,channels:3,background:'#abc'}}).png().toBuffer()).toString('base64');
+ for(const p of ['/journey','/chat','/payments','/deposit','/whatsapp','/example-slip']){assert.equal((await request(base+p,{actor:'none'})).status,401,p);assert.equal((await request(base+p,{actor:'other'})).status,404,p);assert.equal((await request(base+p,{actor:'tenant'})).status,200,p)}
+ for(const [p,body] of [['/chat',{body:'hi'}],['/slips',{imageBase64:png}],['/rent-account',{payeeName:'Someone'}],['/whatsapp-code',{}],['/deposit',{plan:'1+1'}],['/deposit-pay-in',{}],['/judge-cases',{topic:'other',item:'Lamp',amount:5,statement:'It was taken away.'}]] as const){assert.equal((await post(base+p,body,'none')).status,401,p);assert.equal((await post(base+p,body,'other')).status,404,p)}
+ const slip=await (await post(base+'/slips',{imageBase64:png},'tenant')).json();assert.equal(slip.status,'needs_check');for(const [actor,status] of [['none',401],['other',404],['owner',200]] as const)assert.equal((await request(`/api/v1/slips/${slip.id}/picture`,{actor})).status,status);
+ assert.equal((await post(`/api/v1/slips/${slip.id}/answer`,{received:true,amount:1,paidOn:'2026-01-01'},'tenant')).status,403);assert.equal((await request('/api/v1/judge-cases')).status,403);
+ assert.equal((await post(base+'/chat',{body:'Hello from the tenant'},'tenant')).status,200);assert.match(await (await request(base+'/chat')).text(),/Hello from the tenant/);
+ for(const method of ['GET','POST'])assert.equal((await request('/webhooks/whatsapp',{method,actor:'none'})).status,404);
+});
 test('HTTP reviews: signed-out and unrelated people are refused, and an early review never leaks',async()=>{
- const url=`/api/v1/tenancies/${tid}/review`,answers=(keys:string[])=>Object.fromEntries(keys.map(k=>[k,4])),body={person:{answers:answers(['communication','repairs','agreement','described','deposit']),rentAgain:'yes',comment:'EARLYWORDS and calm.'},property:{answers:answers(['condition','accuracy','facilities']),comment:''}};
+ const url=`/api/v1/tenancies/${tid}/review`,answers=(keys:string[])=>Object.fromEntries(keys.map(k=>[k,4])),body={person:{answers:answers(['communication','repairs','agreement','described','deposit']),rentAgain:'yes',comment:'EARLYWORDS and calm.'},property:{answers:answers(topics.property.map(t=>t[0])),comment:''}};
  assert.equal((await post(url,body,'tenant')).status,409);await db.pg.query("UPDATE tenancies SET status='completed',closed_at=now() WHERE id=$1",[tid]);
  for(const path of ['/reviews','/review-cases'])assert.equal((await request('/api/v1'+path,{actor:'none'})).status,401);assert.equal((await request('/api/v1/review-cases')).status,403);
  assert.equal((await post(url,body,'none')).status,401);assert.equal((await post(url,body,'other')).status,404);const saved=await post(url,body,'tenant');assert.equal(saved.status,200);assert.deepEqual(await saved.json(),{saved:true});
  const rid=(await db.pg.query("SELECT id FROM reviews WHERE tenancy_id=$1 AND about='landlord'",[tid])).rows[0].id,pid=(await db.pg.query('SELECT property_id FROM tenancies WHERE id=$1',[tid])).rows[0].property_id;
  for(const actor of ['owner','other'])for(const path of ['/dashboard','/reviews','/review-cases',`/properties/${pid}/reviews`,'/listings'])assert.ok(!/EARLYWORDS|Reviews published/.test(await (await request('/api/v1'+path,{actor})).text()),`${actor} ${path}`);
  for(const [action,x] of [['reply',{body:'Too early'}],['report',{target:'review',rule:'threat',detail:'Guessing before it is out'}]] as const)assert.equal((await post(`/api/v1/reviews/${rid}/${action}`,x)).status,404);
- assert.equal((await post(url,{person:{answers:answers(['communication','care','agreement','handover']),rentAgain:'yes'}})).status,200);assert.match(await (await request('/api/v1/reviews')).text(),/EARLYWORDS/);assert.doesNotMatch(await (await request('/api/v1/reviews',{actor:'other'})).text(),/EARLYWORDS/);
+ assert.equal((await post(url,{person:{answers:answers(topics.tenant.map(t=>t[0])),rentAgain:'yes'}})).status,200);assert.match(await (await request('/api/v1/reviews')).text(),/EARLYWORDS/);assert.doesNotMatch(await (await request('/api/v1/reviews',{actor:'other'})).text(),/EARLYWORDS/);
 });

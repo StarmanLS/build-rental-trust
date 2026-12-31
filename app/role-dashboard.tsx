@@ -44,7 +44,7 @@ export default function RoleDashboard({reviewCount,role,properties,tenancies,vie
       <Tile title="Upcoming tenancies" value={inPhase('upcoming').length} detail="Confirmed, not started yet" onClick={()=>navigate('Tenancies')}/>
       <Tile title="Ending" value={ending.length} detail="End date agreed or passed, not yet completed" onClick={()=>navigate('Tenancies')}/>
       <Tile title="Completed tenancies" value={inPhase('completed').length} detail="Confirmed as finished by both people" onClick={()=>navigate('Tenancies')}/>
-      <Tile title="Scheduled rent" value={scheduledRent?money(scheduledRent):'—'} detail="Monthly total for current tenancies; payments are not recorded"/>
+      <Tile title="Scheduled rent" value={scheduledRent?money(scheduledRent):'—'} detail="Monthly total for current tenancies" onClick={()=>navigate('Payments')}/>
       <Tile title="Pending confirmations" value={awaiting.length} detail="Invitations awaiting a tenant" onClick={()=>navigate('Tenancies')}/>
       <Tile title="Maintenance issues" value="—" detail="No maintenance records are available"/>
       <Tile title="Reviews about you" value={reviewCount} detail="Published, from completed rentals only" onClick={()=>navigate('Reviews')}/>
@@ -58,7 +58,7 @@ export default function RoleDashboard({reviewCount,role,properties,tenancies,vie
     <div className="dashboard-tile-grid">
       <Tile title="Current rental" value={current?text(current.label):upcoming?'Not yet started':'None confirmed'} detail={current?'Your active tenancy':upcoming?`${text(upcoming.label)} starts ${new Date(text(upcoming.start_date)).toLocaleDateString('en-MY',{day:'numeric',month:'short',year:'numeric'})}`:'Review an invitation to confirm a tenancy'} onClick={()=>navigate('Tenancies')}/>
       <Tile title="Property information" value={current?text(current.label):'—'} detail={current?text(current.address).replace(/^Fictional unit · /,''):'No current property record'} onClick={()=>navigate('Tenancies')}/>
-      <Tile title="Payments" value="—" detail="No payment record is available"/>
+      <Tile title="Rent" value={current?money(Number(current.rent_minor||0)):'—'} detail={current?'Each month. See what is paid and add slips':'No current tenancy'} onClick={()=>navigate('Payments')}/>
       <Tile title="Maintenance" value="—" detail="No maintenance record is available"/>
       <Tile title="Agreements" value={shared.length} detail="Confirmed tenancies with private documents" onClick={()=>navigate('Agreements')}/>
       <Tile title="Reviews about you" value={reviewCount} detail="Published, from completed rentals only" onClick={()=>navigate('Reviews')}/>
