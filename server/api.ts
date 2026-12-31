@@ -7,6 +7,7 @@ import {EvidenceService} from './evidence';
 import {HandoverService} from './handover';
 import {PropertyVerificationService} from './property-verification';
 import {LifecycleService} from './lifecycle';
+import {ReviewService} from './reviews';
 import {mapsConfig} from './maps';
 import {ContactEmailService} from './identity-accounts';
 import type {IdentityConfig} from './identity-config';
@@ -15,7 +16,7 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),lifecycle=new LifecycleService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
 server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
@@ -39,7 +40,19 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(!session.user.emailVerified)throw new DomainError(403,'Confirm your contact email first');
  if(!session.user.email.endsWith('@example.invalid'))throw new DomainError(403,'Use a synthetic @example.invalid account in this preview');
  const user=session.user;
- if(req.path==='/dashboard'&&req.method==='GET')return res.json({...await service.dashboard(user),reviewer:await propertyReview.isReviewer(user.id),user});
+ if(req.path==='/dashboard'&&req.method==='GET'){const news=await reviews.notices(user.id),board=await service.dashboard(user);return res.json({...board,nextSteps:[...board.nextSteps,...news.steps],reviewCounts:news.published,reviewer:await propertyReview.isReviewer(user.id),user})}
+ if(req.path==='/reviews'&&req.method==='GET')return res.json(await reviews.mine(user.id));
+ if(req.path==='/review-cases'&&req.method==='GET')return res.json(await reviews.queue(user.id));
+ const rm=req.path.match(/^\/(tenancies|reviews|review-cases|properties|invitations)\/([^/]+)\/(review|reply|report|decision|appeal|reviews)$/);
+ if(rm){const [,on,rid,action]=rm,call=req.method+' '+on+'/'+action;
+  if(call==='POST tenancies/review')return res.json(await reviews.submit(user.id,rid,req.body));
+  if(call==='POST reviews/reply')return res.json(await reviews.reply(user.id,rid,req.body));
+  if(call==='POST reviews/report')return res.json(await reviews.report(user.id,rid,req.body));
+  if(call==='POST review-cases/decision')return res.json(await reviews.decide(user.id,rid,req.body));
+  if(call==='POST review-cases/appeal')return res.json(await reviews.appeal(user.id,rid,req.body));
+  if(call==='GET properties/reviews')return res.json(await reviews.forListing(rid));
+  if(call==='GET invitations/reviews')return res.json(await reviews.forInvitation(user,rid));
+ }
  if(req.path==='/property-reviews'&&req.method==='GET')return res.json(await propertyReview.listQueue(user.id));
  if(req.path==='/location-reviews'&&req.method==='GET')return res.json(await propertyReview.listLocationQueue(user.id));
  let pv=req.path.match(/^\/properties\/([^/]+)\/location-decision$/);
