@@ -1,4 +1,5 @@
 'use client';
+import TopicArt from './topic-art';
 
 type Role = 'tenant' | 'landlord' | 'agent';
 type RecordRow = Record<string, unknown>;
@@ -18,8 +19,9 @@ type Props = {
 const text = (value: unknown) => String(value ?? '');
 const money = (minor: number) => new Intl.NumberFormat('en-MY', {style:'currency',currency:'MYR',maximumFractionDigits:0}).format(minor/100);
 
+const topic:Record<string,string>={'Properties':'Properties','Property information':'Properties','Current rental':'Overview','Scheduled rent':'Payments','Rent':'Payments','Maintenance issues':'Repairs','Maintenance':'Repairs','Agreements':'Agreements','Reviews about you':'Reviews','Rental Trust Passport':'Passport','Clients':'Viewings','Upcoming viewings':'Viewings','Viewing history':'Viewings','Pending confirmations':'Activity','Follow-up tasks':'Activity'};
 function Tile({title,value,detail,onClick}: {title:string;value:string|number;detail:string;onClick?:()=>void}) {
-  const content = <><span className="dashboard-tile-title">{title}</span><strong>{value}</strong><span className="dashboard-tile-detail">{detail}</span></>;
+  const content = <><TopicArt name={topic[title]||'Tenancies'}/><span className="dashboard-tile-title">{title}</span><strong>{value}</strong><span className="dashboard-tile-detail">{detail}</span></>;
   return onClick ? <button className="dashboard-tile dashboard-tile-action" onClick={onClick}>{content}<span className="dashboard-tile-arrow" aria-hidden="true">→</span></button> : <div className="dashboard-tile">{content}</div>;
 }
 
