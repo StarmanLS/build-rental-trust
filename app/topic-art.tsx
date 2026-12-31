@@ -11,5 +11,3 @@ export const AgreementArt=({name}:{name:string})=>answers[name]?<Art name={answe
 export const HomeArt=({n,kind}:{n:number,kind:string})=><span className={'home-art tone-'+n%3}><Art name={/shop/i.test(kind)?'shop':/condo|apart|office/i.test(kind)?'building':/terrace/i.test(kind)?'homes':'home'}/></span>;
 /** The person's own cover photo, or the picture above until they add one. */
 export const HomePicture=({id,n,kind,label}:{id?:string|null,n:number,kind:string,label:string})=>id?<img className="home-photo" src={`/api/v1/property-photos/${id}`} alt={`${label}`}/>:<HomeArt n={n} kind={kind}/>;
-/** The larger picture for each kind of account. */
-export const RoleArt=({role}:{role:string})=><div className={'role-art '+role} aria-hidden="true">{(role==='tenant'?['key','luggage','plant']:role==='agent'?['calendar','homes','handshake']:['plant','home','key']).map(n=><Art key={n} name={n}/>)}</div>;

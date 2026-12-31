@@ -18,5 +18,7 @@ Rules from here on:
 - One short line of help at most, and only where a mistake would cost something.
 - Never remove a line that says something is not verified, not real money, or not legal advice. Shorten it.
 - Icons come from `public/art` only. Do not draw new ones.
+- One icon size for each place: 30 in the menu, 32 in lists, 40 on the role page, 48 when a page is empty. No scenes of several icons.
+- Seven text sizes (13, 14, 16, 18, 22, 28, 36) and three corners (8, 12, 16). Nothing moves, except the glow on AI features.
 
 Icons: Microsoft Fluent Emoji 3D, MIT licence. Typeface: Figtree, Open Font Licence. Both are kept in `public/`, so nothing is loaded from another site.
