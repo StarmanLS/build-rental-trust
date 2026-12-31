@@ -11,7 +11,7 @@ const comment=z.string().trim().max(COMMENT_LIMIT,`Keep the comment to ${COMMENT
 const answers=(about:About)=>z.object(Object.fromEntries(topics[about].map(([key,label])=>[key,z.union([z.number().int().min(1).max(5),z.literal('na')],{error:`Answer “${label}”`})]))).strict();
 const linked=z.enum(['handover','agreement','dispute']).nullable().default(null);
 const person=(about:'landlord'|'tenant')=>z.object({answers:answers(about),rentAgain:z.enum(['yes','no','no_answer'],{error:'Answer “Would you rent with them again?”'}),comment,linkedRecord:linked}).strict();
-const tenantForm=z.object({person:person('landlord'),property:z.object({answers:answers('property'),comment}).strict()}).strict();
+const tenantForm=z.object({person:person('landlord'),property:z.object({answers:answers('property'),comment}).strict(),area:z.object({answers:answers('area'),comment}).strict().optional()}).strict();
 const landlordForm=z.object({person:person('tenant')}).strict();
 /** The last day to write, in Malaysia. Completion day plus the window. */
 const lastDaySQL=`(t.closed_at AT TIME ZONE 'Asia/Kuala_Lumpur')::date+${REVIEW_WINDOW_DAYS}`;
@@ -37,7 +37,7 @@ export class ReviewService{
   uuid.parse(tid);
   return this.db.transaction(async tx=>{
    const t=await this.tenancy(tx,actor,tid);if(!t.open)throw new DomainError(409,t.published?'These reviews are published and can no longer be changed':'The time to review this tenancy has ended');
-   const form=t.side==='tenant'?tenantForm.parse(body):{...landlordForm.parse(body),property:null};
+   const form=t.side==='tenant'?tenantForm.parse(body):{...landlordForm.parse(body),property:null,area:undefined};
    if(form.person.linkedRecord){const table={handover:'handovers',agreement:'tenancy_documents',dispute:'tenancy_disputes'}[form.person.linkedRecord];if(!(await tx.query(`SELECT 1 FROM ${table} WHERE tenancy_id=$1 LIMIT 1`,[tid])).rows.length)throw new DomainError(422,'This tenancy has no record of that kind to link')}
    let relationship:string|null=null;
    if(t.side==='tenant'){
@@ -45,7 +45,7 @@ export class ReviewService{
     relationship=kind==='owner'?'owner':kind==='registered_agent'?'agent':'manager';
    }
    const parts:[About,string|null,{answers:unknown,comment:string,rentAgain?:string,linkedRecord?:string|null}][]=[[t.side==='tenant'?'landlord':'tenant',t.side==='tenant'?t.creator_id:t.tenant_id,form.person]];
-   if(form.property)parts.push(['property',null,form.property]);
+   if(form.property)parts.push(['property',null,form.property]);if(form.area)parts.push(['area',null,form.area]);
    for(const [about,subject,x] of parts){
     const concerns=this.screened(x.comment),status=concerns.length?'held':'cleared';
     const old=(await tx.query('SELECT id FROM reviews WHERE tenancy_id=$1 AND author_id=$2 AND about=$3',[tid,actor,about])).rows[0],id=old?.id||randomUUID();
@@ -83,7 +83,7 @@ export class ReviewService{
  private summary(rows:any[],about:About){
   const live=rows.filter(r=>r.status==='published'&&r.about===about),enough=live.length>=AVERAGE_MINIMUM;
   return {count:live.length,topics:enough?topics[about].map(([key,label])=>{const n=live.map(r=>r.answers[key]).filter(v=>typeof v==='number') as number[];return {key,label,answers:n.length,average:n.length>=AVERAGE_MINIMUM?Math.round(n.reduce((a,b)=>a+b,0)/n.length*10)/10:null}}):null,
-   rentAgain:enough&&about!=='property'?{yes:live.filter(r=>r.rent_again==='yes').length,no:live.filter(r=>r.rent_again==='no').length}:null};
+   rentAgain:enough&&!['property','area'].includes(about)?{yes:live.filter(r=>r.rent_again==='yes').length,no:live.filter(r=>r.rent_again==='no').length}:null};
  }
  private async decisions(actor:string,ids:string[]){
   if(!ids.length)return [];
@@ -95,7 +95,7 @@ export class ReviewService{
   const [open,rows]=await Promise.all([
    this.db.query(`SELECT t.id,p.label,CASE WHEN t.creator_id=$1 THEN 'landlord' ELSE 'tenant' END side,to_char(${lastDaySQL},'YYYY-MM-DD') last_day,${nameSQL(`CASE WHEN t.creator_id=$1 THEN (SELECT user_id FROM participants WHERE tenancy_id=t.id LIMIT 1) ELSE t.creator_id END`)} other_name,EXISTS(SELECT 1 FROM handovers h WHERE h.tenancy_id=t.id) handover,EXISTS(SELECT 1 FROM tenancy_documents d WHERE d.tenancy_id=t.id) agreement,EXISTS(SELECT 1 FROM tenancy_disputes d WHERE d.tenancy_id=t.id) dispute,EXISTS(SELECT 1 FROM reviews r WHERE r.tenancy_id=t.id AND r.author_id=$1) written FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.status='completed' AND EXISTS(SELECT 1 FROM participants x WHERE x.tenancy_id=t.id) AND ${partySQL('$1')} AND t.reviews_published_at IS NULL AND ${lastDaySQL}>=$2::date ORDER BY t.closed_at`,[actor,today]).then(r=>r.rows),
    // Other people's words leave the database only after publication.
-   this.db.query(this.select(`(r.author_id=$1 OR ((r.subject_id=$1 OR (r.about='property' AND t.creator_id=$1)) AND r.status IN ('published','hidden')))`),[actor]).then(r=>r.rows)
+   this.db.query(this.select(`(r.author_id=$1 OR ((r.subject_id=$1 OR (r.about IN ('property','area') AND t.creator_id=$1)) AND r.status IN ('published','hidden')))`),[actor]).then(r=>r.rows)
   ]);
   const decisions=await this.decisions(actor,rows.map(r=>r.id)),reported=new Set((await this.db.query("SELECT review_id,target FROM review_cases WHERE kind='report' AND opened_by=$1",[actor])).rows.map(x=>x.review_id+x.target));
   const full=(r:any)=>({...this.shown(r),label:r.label,decisions:decisions.filter(d=>d.review_id===r.id),reported:reported.has(r.id+'review'),replyReported:reported.has(r.id+'reply')});
@@ -108,15 +108,15 @@ export class ReviewService{
    waiting:waitingIds.map(tid=>{const parts=own.filter(r=>r.tenancy_id===tid&&!r.published_at),t=open.find(x=>x.id===tid);return {tenancyId:tid,label:parts[0].label,side:parts[0].author_side,otherName:parts.find(r=>r.subject_id)?.subject_name,lastDay:parts[0].last_day,canEdit:!!t,linkable:t?kinds(t):[],parts:parts.map(r=>({id:r.id,about:r.about,status:r.status,answers:r.answers,rentAgain:r.rent_again,comment:r.comment,shownComment:r.shown_comment,linkedRecord:r.linked_record,decisions:decisions.filter(d=>d.review_id===r.id)}))}}),
    aboutMe:aboutMe.map(r=>({...full(r),myReply:r.reply_author===actor?{body:r.reply_own,status:r.reply_status}:null,canReply:r.status==='published'&&(!r.reply_status||r.reply_status==='refused')})),
    written:own.filter(r=>r.published_at).map(r=>({...full(r),subject:r.subject_name,ownComment:r.comment})),
-   summaries:{landlord:this.summary(aboutMe,'landlord'),tenant:this.summary(aboutMe,'tenant'),property:this.summary(aboutMe,'property')}};
+   summaries:{landlord:this.summary(aboutMe,'landlord'),tenant:this.summary(aboutMe,'tenant'),property:this.summary(aboutMe,'property'),area:this.summary(aboutMe,'area')}};
  }
  /** Reviews of the landlord side and of one property. Tenant reviews can never be reached from here. */
  private async publicView(propertyId:string,landlordId:string){
   await this.settle();
-  const rows=(await this.db.query(this.select("(r.about='landlord' AND r.subject_id=$1 OR r.about='property' AND r.property_id=$2) AND r.status='published'"),[landlordId,propertyId])).rows;
+  const rows=(await this.db.query(this.select("(r.about='landlord' AND r.subject_id=$1 OR r.about IN ('property','area') AND r.property_id=$2) AND r.status='published'"),[landlordId,propertyId])).rows;
   const name=(await this.db.query(`SELECT ${nameSQL('$1::text')} AS name`,[landlordId])).rows[0].name;
   const completed=(await this.db.query("SELECT EXISTS(SELECT 1 FROM tenancies WHERE creator_id=$1 AND status='completed') AS yes",[landlordId])).rows[0].yes;
-  return {name,completed,landlord:{summary:this.summary(rows,'landlord'),reviews:rows.filter(r=>r.about==='landlord').map(r=>this.shown(r))},property:{summary:this.summary(rows,'property'),reviews:rows.filter(r=>r.about==='property').map(r=>this.shown(r))}};
+  return {name,completed,landlord:{summary:this.summary(rows,'landlord'),reviews:rows.filter(r=>r.about==='landlord').map(r=>this.shown(r))},property:{summary:this.summary(rows,'property'),reviews:rows.filter(r=>r.about==='property').map(r=>this.shown(r))},area:{summary:this.summary(rows,'area'),reviews:rows.filter(r=>r.about==='area').map(r=>this.shown(r))}};
  }
  async forListing(pid:string){
   uuid.parse(pid);const x=(await this.db.query(`SELECT (SELECT c.user_id FROM claims c WHERE c.property_id=p.id AND c.status='document_reviewed' LIMIT 1) landlord FROM property_listings l JOIN properties p ON p.id=l.property_id WHERE p.id=$1 AND ${publishedListing}`,[pid])).rows[0];
