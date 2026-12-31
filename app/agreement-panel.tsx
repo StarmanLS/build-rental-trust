@@ -1,8 +1,9 @@
 'use client';
 import {useState,type FormEvent} from 'react';
-import {choices,type Options} from '../server/agreement-text';
+import {EXTRA,choices,type Options} from '../server/agreement-text';
 import {NoTenancy,day,rm,toPicture,usePicked,useRecords,type Props} from './money-panels';
 import AgreementWriter from './agreement-writer';
+import {LegalNotes} from './agreement-own';
 import Icon from './ui-icon';
 const stamp=(s:string)=>s.replace(/^(\d{4}-\d{2}-\d{2}) (.*)$/,(_,d,t)=>`${day(d)}, ${t}`);
 const Choice=({name,label,value,set}:{name:keyof typeof choices,label:string,value:string,set:(v:string)=>void})=><label>{label}<select value={value} onChange={e=>set(e.target.value)}>{Object.entries(choices[name]).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label>;
@@ -16,12 +17,13 @@ export default function AgreementPanel(p:Props){
   <div className="section-heading"><h2>Tenancy agreement</h2>{pick}</div>{r.messages}
   {!d?r.waiting:<>
    {!a&&writing!==id&&<div className="empty-state"><Icon name="file"/><h3>No agreement yet.</h3><p>{d.canWrite?'Answer a few questions and a plain-English agreement is written from this tenancy. Both of you read it and sign here.':d.side==='tenant'?'When the landlord sends the agreement, you can read it, ask for changes and sign it here.':'This tenancy has ended without an agreement written here.'}</p>{d.canWrite&&<button className="primary" onClick={()=>setWriting(id)}>Write the agreement</button>}</div>}
-   {d.canWrite&&writing===id&&<AgreementWriter key={id+(a?.version||0)} d={d} busy={r.busy} close={()=>setWriting('')} save={async o=>{if(await r.run(()=>p.api(`/tenancies/${id}/agreement`,o),(x:any)=>`Version ${x.version} sent. Both of you can now sign it.`))setWriting('')}}/>}
+   {d.canWrite&&writing===id&&<AgreementWriter key={id+(a?.version||0)} d={d} api={p.api} tid={id} busy={r.busy} close={()=>setWriting('')} save={async o=>{if(await r.run(()=>p.api(`/tenancies/${id}/agreement`,o),(x:any)=>`Version ${x.version} sent. Both of you can now sign it.`))setWriting('')}}/>}
    {a&&writing!==id&&<article className="tenancy-card">
     <div className="tenancy-main"><span className="record-icon"><Icon name="file"/></span><div><h3>Version {a.version}</h3><p>{a.signedOn?`Signed on ${day(a.signedOn)}`:`Sent on ${day(a.createdAt)}`}</p></div><span className={'badge '+badge![1]}>{badge![0]}</span></div>
     {a.changeNote&&a.status!=='signed'&&<div className="tenancy-note"><strong>Change asked for by the tenant</strong><p>{a.changeNote}</p></div>}
     {a.outdated&&<p className="tenancy-note">The deposit, bank account name or another detail changed after this version was sent. {d.side==='landlord'?'Send a new version to include it.':'The landlord can send a new version to include it.'}</p>}
     <details className="agreement-text" open={a.status!=='signed'}><summary>{a.status==='signed'?'Read the signed agreement':'Read the agreement'}</summary><ol>{a.body.clauses.map((c:any)=><li key={c.title}><strong>{c.title}</strong>{c.text.map((t:string,i:number)=><p key={i}>{t}</p>)}</li>)}</ol></details>
+    {a.status!=='signed'&&<LegalNotes use={d.use} text={(a.body.clauses.find((c:any)=>c.title===EXTRA)?.text||[]).join('\n')}/>}
     <ul className="signature-list">{(['landlord','tenant'] as const).map(side=>{const s=a.signatures.find((x:any)=>x.side===side);return <li key={side}><span>{side==='landlord'?'Landlord':'Tenant'}</span>{s?<><strong className="signature">{s.name}</strong><small>Signed {stamp(s.at)}</small></>:<small>Not signed yet</small>}</li>})}</ul>
     {d.canSign&&!a.changeNote&&!asking&&<form className="tenancy-form" onSubmit={sign}><h4>Sign this version</h4><label>Your full name, as on your IC<input name="fullName" required minLength={3} maxLength={100} autoComplete="name"/></label><label className="check-line"><input type="checkbox" name="agree" required/> I have read this version and agree to it.</label><button className="primary" disabled={r.busy}>Sign agreement</button><p>Do not type an IC number here. It is written by hand on the printed copy.</p></form>}
     {asking&&<form className="tenancy-form" onSubmit={ask}><label>What should change?<textarea name="note" required minLength={5} maxLength={1000} rows={3}/></label><div className="button-pair"><button type="button" className="secondary" onClick={()=>setAsking(false)}>Cancel</button><button className="primary" disabled={r.busy}>Send</button></div></form>}

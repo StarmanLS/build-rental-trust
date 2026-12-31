@@ -34,7 +34,7 @@ type Pick<K extends keyof typeof choices>=keyof typeof choices[K];
 export type Options={ownerName:string,furnishing:Pick<'furnishing'>,bills:Pick<'bills'>,repairLimit:number,occupants:number,pets:Pick<'pets'>,smoking:Pick<'smoking'>,noticeMonths:number,dutyPayer:Pick<'dutyPayer'>,extra:string,
  graceDays:number,lateRate:number,visitHours:number,airconMonths:number,guestNights:number,sublet:Pick<'sublet'>,cureDays:number,leave:Pick<'leave'>,minStay:number,exitCap:number,renewal:Pick<'renewal'>,renewNotice:number,rentRise:number,
  landlordCompany:string,tenantCompany:string,tenantCompanyNo:string,businessUse:string,fitOutWeeks:number,licence:Pick<'licence'>,signage:Pick<'signage'>,reinstate:Pick<'reinstate'>,serviceTax:Pick<'serviceTax'>,liability:Pick<'liability'>,
- included:string[],keySets:number,parkingBays:number,reportDays:number,urgentHours:number,repairDays:number,viewings:number,quiet:Pick<'quiet'>,homeWork:Pick<'homeWork'>,decorate:Pick<'decorate'>,cleaning:Pick<'cleaning'>,transfer:Pick<'transfer'>,serviceCharge:Pick<'serviceCharge'>,hours:Pick<'hours'>};
+ included:string[],addedItems:string[],keySets:number,parkingBays:number,reportDays:number,urgentHours:number,repairDays:number,viewings:number,quiet:Pick<'quiet'>,homeWork:Pick<'homeWork'>,decorate:Pick<'decorate'>,cleaning:Pick<'cleaning'>,transfer:Pick<'transfer'>,serviceCharge:Pick<'serviceCharge'>,hours:Pick<'hours'>};
 /** The range of every slider. The server checks the same numbers. */
 export const ranges={
  repairLimit:{min:0,max:1000,step:50},occupants:{min:1,max:12,step:1},noticeMonths:{min:1,max:6,step:1},graceDays:{min:0,max:14,step:1},lateRate:{min:0,max:10,step:1},visitHours:{min:24,max:72,step:12},airconMonths:{min:0,max:12,step:1},
@@ -43,7 +43,7 @@ export const ranges={
 } as const;
 export type Slider=keyof typeof ranges;
 const common={ownerName:'',furnishing:'partly',bills:'tenant',occupants:4,sublet:'no',dutyPayer:'tenant',extra:'',landlordCompany:'',tenantCompany:'',tenantCompanyNo:'',businessUse:'',fitOutWeeks:0,licence:'leave',signage:'ask',serviceTax:'added',exitCap:2,minStay:12,keySets:2,parkingBays:0,homeWork:'yes',serviceCharge:'landlord',hours:'any'} as const;
-export const defaults:Options={...common,repairLimit:150,pets:'ask',smoking:'no',noticeMonths:2,graceDays:7,lateRate:0,visitHours:24,airconMonths:6,guestNights:14,cureDays:14,leave:'agree',renewal:'talk',renewNotice:2,rentRise:10,reinstate:'original',liability:'yes',included:[],reportDays:14,urgentHours:48,repairDays:14,viewings:2,quiet:'eleven',decorate:'ask',cleaning:'self',transfer:'no'};
+export const defaults:Options={...common,repairLimit:150,pets:'ask',smoking:'no',noticeMonths:2,graceDays:7,lateRate:0,visitHours:24,airconMonths:6,guestNights:14,cureDays:14,leave:'agree',renewal:'talk',renewNotice:2,rentRise:10,reinstate:'original',liability:'yes',included:[],addedItems:[],reportDays:14,urgentHours:48,repairDays:14,viewings:2,quiet:'eleven',decorate:'ask',cleaning:'self',transfer:'no'};
 /** Whole months in a period, both days included. */
 export function monthsIn(start:string,last:string){let n=0;while(n<400&&addDays(addMonths(start,n+1),-1)<=last)n++;return n}
 export const styles=[
@@ -61,6 +61,8 @@ export function startWith(style:number,months:number):Partial<Options>{
  ][style] as Partial<Options>;
 }
 export type Facts={landlord:string,tenant:string,owner:string,label:string,address:string,kind:string,start:string,last:string,rent:number,payee:string,deposit:{plan:Plan,total:number}|null};
+/** The part that people write themselves. */
+export const EXTRA='Extra terms';
 export type Clause={title:string,text:string[]};
 export type Body={title:string,facts:Facts,clauses:Clause[]};
 export const longDay=(iso:string)=>new Date(iso+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'long',year:'numeric'});
@@ -79,7 +81,7 @@ export function problems(o:Options,use:Use,months:number):string[]{
  */
 export function writeAgreement(f:Facts,o:Options):Body{
  const home=useOf(f.kind)==='home',place=home?'home':'premises',party=(company:string,no:string,person:string)=>company?`${company}${no?` (company no. ${no})`:''}, represented by ${person}`:person;
- const landlord=f.owner?`${f.owner}, represented by ${f.landlord}`:home?f.landlord:party(o.landlordCompany,'',f.landlord),kit=Object.entries(items[home?'home':'business']).filter(([k])=>o.included.includes(k)).map(([,v])=>v==='TV'||v==='CCTV'?v:v[0].toLowerCase()+v.slice(1)),long=f.last>addDays(addMonths(f.start,36),-1);
+ const landlord=f.owner?`${f.owner}, represented by ${f.landlord}`:home?f.landlord:party(o.landlordCompany,'',f.landlord),kit=Object.entries(items[home?'home':'business']).filter(([k])=>o.included.includes(k)).map(([,v])=>v==='TV'||v==='CCTV'?v:v[0].toLowerCase()+v.slice(1)).concat(o.addedItems),long=f.last>addDays(addMonths(f.start,36),-1);
  const early=o.leave==='agree'?[`Either person can ask to end early with at least ${notice(o.noticeMonths)} written notice. The tenancy ends early only when the other person agrees, or when the law allows it.`,'A tenant who leaves without agreement may owe the landlord’s real loss, such as rent until a new tenant starts. The landlord takes reasonable steps to find one.']
   :[`After the first ${count(o.minStay,'month')}, ${o.leave==='both'?'either person':'the tenant'} can end the tenancy with at least ${notice(o.noticeMonths)} written notice, without giving a reason. Rent is due until the last day.`,`A tenant who leaves sooner owes the landlord’s real loss, such as rent until a new tenant starts, and never more than ${notice(o.exitCap)} rent. The landlord takes reasonable steps to find a new tenant.`,
    o.leave==='both'?'Neither person can use this notice to end the tenancy sooner.':'The landlord cannot use this notice. The landlord can end early only if the tenant agrees, or under “If a promise is broken”.'];
@@ -113,7 +115,7 @@ export function writeAgreement(f:Facts,o:Options):Body{
   {title:'Moving out',text:[`Both people compare the ${place} with the move-in record. The tenant returns the keys and leaves the ${place} clean and empty of their belongings.`,...(o.cleaning==='pro'?['The tenant pays a cleaning company to clean it before returning the keys, and shows the receipt.']:[])]},
   {title:'If you disagree',text:['Both people first try to settle it using the records they share. If they use the fair decision step, nothing is final unless both accept or a reviewer decides. Either person can still go to court.']},
   {title:'Stamp duty',text:[`${o.dutyPayer==='shared'?'The landlord and the tenant each pay half of the stamp duty':`The ${o.dutyPayer} pays the stamp duty`}. This agreement is stamped within 30 days after both people have signed.`]},
-  ...(o.extra?[{title:'Extra terms',text:o.extra.split(/\n+/).map(l=>l.trim()).filter(Boolean)}]:[]),
+  ...(o.extra?[{title:EXTRA,text:o.extra.split(/\n+/).map(l=>l.trim()).filter(Boolean)}]:[]),
   {title:'Law and signatures',text:['The law of Malaysia applies. If the law gives either person stronger protection than this agreement, the law wins. If one part cannot be used, the rest still counts.','Notices are in writing: a message in Rental Trust, an email or a letter. Both people agree to sign electronically. Changes count only when both agree in writing.']},
  ];
  return {title:home?'Tenancy agreement':'Commercial tenancy agreement',facts:f,clauses};

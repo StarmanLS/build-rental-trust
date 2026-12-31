@@ -2,9 +2,10 @@ import {createHash,randomUUID} from 'node:crypto';
 import {z} from 'zod';
 import type {DatabasePort,QueryPort} from './db';
 import {agreementPDF,canPrint} from './agreement-pdf';
-import {choices,defaults,items,monthsIn,problems,ranges,startWith,useOf,writeAgreement,type Body,type Facts,type Options,type Slider} from './agreement-text';
+import {choices,defaults,items,monthsIn,problems,ranges,startWith,useOf,writeAgreement,type Body,type Facts,type Options,type Slider,type Use} from './agreement-text';
 import {malaysiaToday} from './dates';
 import {DomainError} from './domain';
+import {legalCheck} from './legal-check';
 import {checkText} from './review-text';
 import {stampBy} from './stamp-duty';
 import {tenancyFor,uuid,type Tenancy} from './tenancy-access';
@@ -12,23 +13,29 @@ const oneOf=<T extends object>(o:T)=>z.enum(Object.keys(o) as [string,...string[
 const slide=(k:Slider)=>z.number().int().min(ranges[k].min).max(ranges[k].max),later=(k:Slider)=>slide(k).default(defaults[k]),pick=<K extends keyof typeof choices&keyof Options>(k:K)=>oneOf(choices[k]).default(defaults[k] as any),name=(max:number)=>z.string().trim().max(max).default('');
 export const optionsInput=z.object({
  ownerName:z.string().trim().max(100).default(''),furnishing:oneOf(choices.furnishing),bills:oneOf(choices.bills),repairLimit:slide('repairLimit'),
- occupants:slide('occupants'),pets:oneOf(choices.pets),smoking:oneOf(choices.smoking),noticeMonths:slide('noticeMonths'),dutyPayer:oneOf(choices.dutyPayer),extra:z.string().trim().max(1500).default(''),
+ occupants:slide('occupants'),pets:oneOf(choices.pets),smoking:oneOf(choices.smoking),noticeMonths:slide('noticeMonths'),dutyPayer:oneOf(choices.dutyPayer),extra:z.string().trim().max(3000).default(''),
  graceDays:later('graceDays'),lateRate:later('lateRate'),visitHours:later('visitHours'),airconMonths:later('airconMonths'),guestNights:later('guestNights'),cureDays:later('cureDays'),minStay:later('minStay'),exitCap:later('exitCap'),renewNotice:later('renewNotice'),rentRise:later('rentRise'),fitOutWeeks:later('fitOutWeeks'),
  sublet:pick('sublet'),leave:pick('leave'),renewal:pick('renewal'),licence:pick('licence'),signage:pick('signage'),reinstate:pick('reinstate'),serviceTax:pick('serviceTax'),liability:pick('liability'),
  quiet:pick('quiet'),homeWork:pick('homeWork'),decorate:pick('decorate'),cleaning:pick('cleaning'),transfer:pick('transfer'),serviceCharge:pick('serviceCharge'),hours:pick('hours'),
  keySets:later('keySets'),parkingBays:later('parkingBays'),reportDays:later('reportDays'),urgentHours:later('urgentHours'),repairDays:later('repairDays'),viewings:later('viewings'),
+ addedItems:z.array(z.string().trim().min(2).max(40)).max(20).default([]).transform(v=>v.filter((x,i)=>v.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i)),
  included:z.array(z.enum([...new Set([...Object.keys(items.home),...Object.keys(items.business)])] as [string,...string[]])).max(12).default([]).transform(v=>[...new Set(v)]),
  landlordCompany:name(100),tenantCompany:name(100),tenantCompanyNo:name(30),businessUse:name(200),
 }).strict();
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
 const row="SELECT id,version,options,body,sha256,status,change_note,to_char(signed_on,'YYYY-MM-DD') signed_on,created_at FROM agreements WHERE tenancy_id=$1 AND status IN ('offered','signed')";
 export const fullName=z.string().trim().min(3).max(100).regex(/\p{L}.*\p{L}/u,'Enter your full name');
+export type Advice={verdict:'fine'|'care'|'stop',why:string,instead:string};
+export type Adviser=(rule:string,use:Use)=>Promise<Advice|null>;
+/** Both people would sign these words, so a term the law does not allow is never sent. */
+export function stopUnlawful(text:string,use:Use){const f=legalCheck(text,use).find(f=>f.level==='stop');if(f)throw new DomainError(422,`Change this rule first: “${f.line.slice(0,120)}” ${f.why} (${f.law})`)}
+const checkInput=z.object({text:z.string().trim().min(3).max(300)}).strict();
 /**
  * One agreement at a time for a confirmed tenancy. The landlord's side writes it, both people sign the same exact words,
  * and any change makes a new version without signatures.
  */
 export class AgreementService{
- constructor(private db:DatabasePort,private today:()=>string=malaysiaToday){}
+ constructor(private db:DatabasePort,private today:()=>string=malaysiaToday,private adviser:Adviser|null=null){}
  private event(tx:QueryPort,tid:string,actor:string,action:string,detail:string){return tx.query('INSERT INTO events(id,tenancy_id,actor_id,action,detail) VALUES($1,$2,$3,$4,$5)',[randomUUID(),tid,actor,action,detail])}
  private signatures(tx:QueryPort,id:string){return tx.query(`SELECT side,full_name name,to_char(signed_at AT TIME ZONE 'Asia/Kuala_Lumpur','YYYY-MM-DD HH24:MI') "at" FROM agreement_signatures WHERE agreement_id=$1 ORDER BY signed_at`,[id]).then(r=>r.rows)}
  private async facts(tx:QueryPort,t:Tenancy,o:Options):Promise<{owns:boolean,facts:Facts}>{
@@ -43,16 +50,22 @@ export class AgreementService{
   // A deposit or account agreed later is not in the sent words, so say so instead of changing them. Only the facts are compared: better wording later does not make an old version wrong.
   const old=a&&JSON.parse(a.body).facts,outdated=!!a&&a.status==='offered'&&Object.keys(old).some(k=>k!=='owner'&&JSON.stringify(old[k])!==JSON.stringify((facts as any)[k]));
   const months=monthsIn(t.start,t.last),before=a?.options||await this.earlier(tid);
-  return {side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),needsOwnerName:!owns,facts,use:useOf(facts.kind),months,options:{...defaults,...(before||startWith(1,months))} as Options,
+  return {side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),aiHelp:!!this.adviser,needsOwnerName:!owns,facts,use:useOf(facts.kind),months,options:{...defaults,...(before||startWith(1,months))} as Options,
    agreement:a?{id:a.id,version:a.version,status:a.status,body:JSON.parse(a.body) as Body,sha256:a.sha256,changeNote:a.change_note,signedOn:a.signed_on,stampBy:a.signed_on?stampBy(a.signed_on):null,createdAt:a.created_at,signatures,outdated}:null};
  }
+ /** Checks one rule. The fixed check always runs. The AI, when it is switched on, sees only the rule and whether it is for a home or a business. */
+ async check(actor:string,tid:string,body:unknown){
+  const {text}=checkInput.parse(body),t=await tenancyFor(this.db,actor,tid),use=useOf((await this.facts(this.db,t,defaults)).facts.kind),findings=legalCheck(text,use);
+  if(!this.adviser)return {findings,ai:null,aiState:'off' as const};if(checkText(text).fix.length)throw new DomainError(422,checkText(text).fix[0]);
+  const x=await this.adviser(text,use),bad=!x||legalCheck(x.instead,use).some(f=>f.level==='stop')||!canPrint(x.instead);return {findings,ai:bad?null:x,aiState:bad?'failed' as const:'done' as const};
+ }
  async write(actor:string,tid:string,body:unknown){
-  const o=optionsInput.parse(body);if(checkText([o.extra,o.businessUse].join('\n')).fix.some(f=>/threat|IC number/.test(f)))throw new DomainError(422,'Leave IC numbers and threats out of the agreement');
+  const o=optionsInput.parse(body);if(checkText([o.extra,o.businessUse,...o.addedItems].join('\n')).fix.some(f=>/threat|IC number/.test(f)))throw new DomainError(422,'Leave IC numbers and threats out of the agreement');
   return this.db.transaction(async tx=>{
    const t=await tenancyFor(tx,actor,tid,true);if(t.side!=='landlord')throw new DomainError(403,'The landlord’s side writes the agreement. You can ask for changes.');if(!this.open(t))throw new DomainError(409,'An agreement can be written only while the tenancy is active');
    const old=(await tx.query(row,[tid])).rows[0];if(old?.status==='signed')throw new DomainError(409,'Both people have signed. A signed agreement cannot be replaced here.');
    const {facts,owns}=await this.facts(tx,t,o);if(!owns&&o.ownerName.length<3)throw new DomainError(422,'Enter the owner’s name, because you are not listed as the owner');
-   const wrong=problems(o,useOf(facts.kind),monthsIn(t.start,t.last))[0];if(wrong)throw new DomainError(422,wrong);const text=JSON.stringify(writeAgreement(facts,o));if(!canPrint(text))throw new DomainError(422,'Use English or Malay letters for names, the address and extra terms, as on an IC. Other writing cannot be printed yet.');
+   stopUnlawful([o.extra,...o.addedItems].join('\n'),useOf(facts.kind));const wrong=problems(o,useOf(facts.kind),monthsIn(t.start,t.last))[0];if(wrong)throw new DomainError(422,wrong);const text=JSON.stringify(writeAgreement(facts,o));if(!canPrint(text))throw new DomainError(422,'Use English or Malay letters for names, the address and extra terms, as on an IC. Other writing cannot be printed yet.');
    if(old?.body===text&&!old.change_note)return {version:old.version};
    if(old)await tx.query("UPDATE agreements SET status='replaced' WHERE id=$1",[old.id]);
    const version=(await tx.query('SELECT COALESCE(max(version),0)+1 n FROM agreements WHERE tenancy_id=$1',[tid])).rows[0].n;
