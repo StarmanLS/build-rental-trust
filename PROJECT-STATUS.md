@@ -265,12 +265,12 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-13-010 | Utilities | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-011 | Property rules | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-012 | Termination clauses | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-13-013 | Renewal clauses | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-13-013 | Renewal clauses | PARTIAL | PARTIAL | docs/reports/stage-6/REPORT.md; wording not checked by a lawyer; local fictional data only |
 | MB-13-014 | Additional conditions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-015 | Supporting documents | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-016 | Drafts | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-017 | Version history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-13-018 | Amendments | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-13-018 | Amendments | PARTIAL | PARTIAL | docs/reports/stage-6/REPORT.md; wording not checked by a lawyer; local fictional data only |
 | MB-13-019 | Approval workflow | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-020 | Electronic signing | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-13-021 | Signed document storage | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
