@@ -11,7 +11,7 @@
 
 ## To build
 
-1. Rental Passport and controlled sharing.
+1. One full run as every person.
 2. Hosting, which WhatsApp and automatic stamping need.
 
 The full list and its percentage are in `docs/MVP-PLAN.md`.
