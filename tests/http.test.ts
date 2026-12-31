@@ -65,6 +65,16 @@ test('HTTP chat, payments, deposit, judge and pictures are for the two people on
  assert.equal((await post(base+'/chat',{body:'Hello from the tenant'},'tenant')).status,200);assert.match(await (await request(base+'/chat')).text(),/Hello from the tenant/);
  for(const method of ['GET','POST'])assert.equal((await request('/webhooks/whatsapp',{method,actor:'none'})).status,404);
 });
+test('HTTP agreement and stamping are for the two people only, and the agent address is closed',async()=>{
+ const base=`/api/v1/tenancies/${tid}`,options={ownerName:'Owner Name',furnishing:'fully',bills:'tenant',repairLimit:100,occupants:2,pets:'no',smoking:'no',noticeMonths:2,dutyPayer:'shared',extra:''};
+ for(const p of ['/agreement','/stamping']){assert.equal((await request(base+p,{actor:'none'})).status,401);assert.equal((await request(base+p,{actor:'other'})).status,404);assert.equal((await request(base+p,{actor:'tenant'})).status,200)}
+ for(const [actor,status] of [['none',401],['other',404],['tenant',403],['owner',201]] as const)assert.equal((await post(base+'/agreement',options,actor)).status,status,actor);
+ const a=(await (await request(base+'/agreement')).json()).agreement,name={fullName:'Full Name',sha256:a.sha256,agree:true},stamps=[['/stamp-quote',{copies:0}],['/stamp-send',{copies:0,agree:true}],['/stamp-refresh',{}],['/stamp-practice-pay',{agree:true}],['/stamp-record',{reference:'ABCD12345',stampedOn:'2026-01-01',imageBase64:'eA=='}]] as const;
+ for(const [actor,status] of [['none',401],['other',404]] as const){assert.equal((await post(`/api/v1/agreements/${a.id}/sign`,name,actor)).status,status);assert.equal((await post(`/api/v1/agreements/${a.id}/change`,{note:'Change this'},actor)).status,status);assert.equal((await request(`/api/v1/agreements/${a.id}/pdf`,{actor})).status,status);assert.equal((await request(base+'/stamp-picture',{actor})).status,status);for(const [p,b] of stamps)assert.equal((await post(base+p,b,actor)).status,status,p)}
+ assert.equal((await post(base+'/stamp-send',{copies:0,agree:true},'tenant')).status,409);for(const actor of ['owner','tenant'])assert.equal((await post(`/api/v1/agreements/${a.id}/sign`,name,actor)).status,200);
+ const pdf=await request(`/api/v1/agreements/${a.id}/pdf`,{actor:'tenant'});assert.equal(pdf.headers.get('content-type'),'application/pdf');assert.match(pdf.headers.get('content-disposition')!,/^attachment/);assert.equal((await post(base+'/stamp-send',{copies:0,agree:true},'tenant')).status,201);
+ for(const method of ['GET','POST'])assert.equal((await request('/webhooks/stamping',{method,actor:'none'})).status,404);
+});
 test('HTTP reviews: signed-out and unrelated people are refused, and an early review never leaks',async()=>{
  const url=`/api/v1/tenancies/${tid}/review`,answers=(keys:string[])=>Object.fromEntries(keys.map(k=>[k,4])),body={person:{answers:answers(['communication','repairs','agreement','described','deposit']),rentAgain:'yes',comment:'EARLYWORDS and calm.'},property:{answers:answers(topics.property.map(t=>t[0])),comment:''}};
  assert.equal((await post(url,body,'tenant')).status,409);await db.pg.query("UPDATE tenancies SET status='completed',closed_at=now() WHERE id=$1",[tid]);
