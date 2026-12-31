@@ -11,7 +11,7 @@
 
 ## To build
 
-1. One full run as every person.
+1. Comparisons with 15 other products for payments, deposits, chat, agreements and renewals.
 2. Hosting, which WhatsApp and automatic stamping need.
 
 The full list and its percentage are in `docs/MVP-PLAN.md`.
