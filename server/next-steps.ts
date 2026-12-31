@@ -22,7 +22,7 @@ export async function nextSteps(db:DatabasePort,user:{id:string,email:string},to
  for(const r of requests)steps.push({kind:'response',workspace:r.workspace,page:'Tenancies',tenancyId:r.tid,title:{cancel:'Respond to a cancellation request',end_early:'Respond to a proposed end date',complete:'Confirm that this tenancy is complete'}[r.kind as 'cancel'],detail:r.label,...(r.end_date?{due:r.end_date}:{})});
  for(const v of viewings)steps.push({kind:'response',workspace:'tenant',page:'My viewings',title:'Confirm or dispute a viewing',detail:v.label});
  for(const d of documents)steps.push({kind:'response',workspace:d.workspace,page:'Agreements',tenancyId:d.tid,title:Number(d.n)===1?'Respond to a shared file':`Respond to ${d.n} shared files`,detail:d.label});
- for(const h of handovers)steps.push({kind:'response',workspace:h.workspace,page:'Handover',tenancyId:h.tid,title:`Respond to the ${h.phase==='move_in'?'move-in':'move-out'} record`,detail:h.label});
+ for(const h of handovers)steps.push({kind:'response',workspace:h.workspace,page:'Handover',tenancyId:h.tid,title:`Check the ${h.phase==='move_in'?'move-in':'move-out'} record`,detail:h.label});
  for(const c of claims)steps.push({kind:'response',workspace:'manager',page:'Properties',propertyId:c.pid,title:c.review_status==='more_information_required'?'The reviewer needs more information':'Correct this property’s location',detail:c.label});
  for(const t of dates){
   const to=Number(t.to_start),left=Number(t.to_end),step=(title:string,due:string,page='Tenancies')=>steps.push({kind:'date',workspace:t.workspace,page,tenancyId:t.tid,title,detail:t.label,due});
