@@ -5,9 +5,9 @@ type Api=(path:string,body?:unknown)=>Promise<any>;
 type Pending={id:string,token:string};
 const DAY=24*60*60*1000;
 // Private links are kept in this browser while a person signs in, then removed. A link is useless to any other account.
-export function savePending(kind:'invite'|'confirm-email',value:Pending){try{localStorage.setItem('rental-trust:'+kind,JSON.stringify({...value,until:Date.now()+DAY}))}catch{}}
-export function readPending(kind:'invite'|'confirm-email'):Pending|null{try{const x=JSON.parse(localStorage.getItem('rental-trust:'+kind)||'null');if(x&&x.until>Date.now()&&x.id&&x.token)return {id:String(x.id),token:String(x.token)};clearPending(kind)}catch{}return null}
-export function clearPending(kind:'invite'|'confirm-email'){try{localStorage.removeItem('rental-trust:'+kind)}catch{}}
+export function savePending(kind:'invite'|'confirm-email'|'passport',value:Pending){try{localStorage.setItem('rental-trust:'+kind,JSON.stringify({...value,until:Date.now()+DAY}))}catch{}}
+export function readPending(kind:'invite'|'confirm-email'|'passport'):Pending|null{try{const x=JSON.parse(localStorage.getItem('rental-trust:'+kind)||'null');if(x&&x.until>Date.now()&&x.id&&x.token)return {id:String(x.id),token:String(x.token)};clearPending(kind)}catch{}return null}
+export function clearPending(kind:'invite'|'confirm-email'|'passport'){try{localStorage.removeItem('rental-trust:'+kind)}catch{}}
 export function signInProblem(code:string){
  if(code==='access_denied')return 'You cancelled sign-in. Nothing has changed.';
  if(['invalid_code','state_mismatch','state_not_found'].includes(code))return 'That sign-in expired or was already used. Please try again.';

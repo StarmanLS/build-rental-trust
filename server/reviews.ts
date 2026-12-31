@@ -122,6 +122,13 @@ export class ReviewService{
   uuid.parse(pid);const x=(await this.db.query(`SELECT (SELECT c.user_id FROM claims c WHERE c.property_id=p.id AND c.status='document_reviewed' LIMIT 1) landlord FROM property_listings l JOIN properties p ON p.id=l.property_id WHERE p.id=$1 AND ${publishedListing}`,[pid])).rows[0];
   if(!x?.landlord)throw new DomainError(404,'Listing not available');return this.publicView(pid,x.landlord);
  }
+ /** Every published review about this tenant, for a reader outside those tenancies. No names, homes, dates of stay or linked records. */
+ async forPassport(tenant:string){
+  await this.settle();const rows=(await this.db.query(this.select("r.about='tenant' AND r.subject_id=$1 AND r.status='published'"),[tenant])).rows,legal=new Map((await this.db.query('SELECT id,name FROM auth_user WHERE id=ANY($1::text[])',[rows.map(r=>r.author_id)])).rows.map(u=>[u.id,u.name as string]));
+  const clean=(text:string|null,r:any)=>[legal.get(r.author_id),r.author_name,r.label].filter((n):n is string=>!!n&&n.length>2).reduce((t,n)=>t?.split(n).join(n===r.label?'the home':'the landlord')??null,text);
+  const checking=(await this.db.query("SELECT count(*)::int n FROM reviews WHERE about='tenant' AND subject_id=$1 AND status='hidden'",[tenant])).rows[0].n;
+  return {summary:this.summary(rows,'tenant'),checking,reviews:rows.map(r=>({id:r.id,about:'tenant',publishedAt:r.published_at,answers:r.answers,rentAgain:r.rent_again,comment:clean(r.shown_comment,r),reply:r.reply_status==='published'?{body:clean(r.reply_body,r)}:null}))};
+ }
  async forInvitation(user:{email:string},iid:string){
   uuid.parse(iid);const x=(await this.db.query("SELECT t.creator_id,t.property_id FROM invitations i JOIN tenancies t ON t.id=i.tenancy_id WHERE i.id=$1 AND lower(i.email)=lower($2) AND i.status='pending' AND i.expires_at>now()",[iid,user.email])).rows[0];
   if(!x)throw new DomainError(404,'Invitation not available');return this.publicView(x.property_id,x.creator_id);

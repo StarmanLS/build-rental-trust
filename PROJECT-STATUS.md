@@ -545,7 +545,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-26-028 | Review responses | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-029 | Review disputes | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-030 | Moderation decisions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-26-031 | Rental passports | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-26-031 | Rental passports | PARTIAL | PARTIAL | docs/reports/stage-10/REPORT.md; local synthetic data only |
 | MB-26-032 | Sharing permissions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-033 | Dispute cases | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-034 | Dispute evidence | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |

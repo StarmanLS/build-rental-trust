@@ -8,6 +8,8 @@ import {EvidenceService} from './evidence';
 import {HandoverService} from './handover';
 import {HomeRecordService} from './home-record';
 import {RepairService} from './repairs';
+import {PassportService} from './passport';
+import {myData} from './my-data';
 import {PropertyVerificationService} from './property-verification';
 import {LifecycleService} from './lifecycle';
 import {ReviewService} from './reviews';
@@ -33,12 +35,12 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
  const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
  const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
-server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
+server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(req.path.startsWith('/api/')||req.path.startsWith('/passport'))res.setHeader('X-Robots-Tag','noindex, nofollow');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
 server.use('/api/auth',toNodeHandler(auth));
 // WhatsApp signs the exact bytes it sends, so this reads them before any parsing. Without settings the address does not exist.
@@ -71,7 +73,7 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(!session.user.emailVerified)throw new DomainError(403,'Confirm your contact email first');
  if(!session.user.email.endsWith('@example.invalid'))throw new DomainError(403,'Use a synthetic @example.invalid account in this preview');
  const user=session.user;
- if(req.path==='/dashboard'&&req.method==='GET'){const [news,money,fixes]=await Promise.all([reviews.notices(user.id),journey.notices(user.id),repairs.notices(user.id)]),board=await service.dashboard(user);return res.json({...board,nextSteps:[...fixes.steps,...board.nextSteps,...money,...news.steps],reviewCounts:news.published,openRepairs:fixes.open,reviewer:await propertyReview.isReviewer(user.id),user})}
+ if(req.path==='/dashboard'&&req.method==='GET'){const [news,money,fixes,asks]=await Promise.all([reviews.notices(user.id),journey.notices(user.id),repairs.notices(user.id),passports.notices(user)]),board=await service.dashboard(user);return res.json({...board,nextSteps:[...fixes.steps,...asks,...board.nextSteps,...money,...news.steps],reviewCounts:news.published,openRepairs:fixes.open,reviewer:await propertyReview.isReviewer(user.id),user})}
  const picture=(png:Buffer)=>{res.setHeader('Content-Type','image/png');return res.send(png)};
  if(req.path==='/payments'&&req.method==='GET')return res.json(await payments.business(user.id,String(req.query.month||malaysiaToday().slice(0,7))));
  if(req.path==='/agency-deposits'&&req.method==='GET')return res.json(await deposits.agency(user.id));
@@ -191,6 +193,19 @@ server.use('/api/v1',async(req:any,res:any)=>{
   if(call==='GET handover-photos/picture'){const jpeg=await homeRecord.photo(user.id,hid);res.setHeader('Content-Type','image/jpeg');return res.send(jpeg)}
   if(call==='POST handovers/accept')return res.json(await handover.accept(user.id,hid));
   if(call==='GET handovers/pdf'){const d=await homeRecord.pdf(user.id,hid,practice);res.setHeader('Content-Type','application/pdf');res.setHeader('Content-Disposition',`attachment; filename="${d.name}"`);return res.send(d.bytes)}
+ }
+ if(req.path==='/my-data'&&req.method==='GET'){res.setHeader('Content-Type','text/html; charset=utf-8');res.setHeader('Content-Disposition','attachment; filename="my-rental-trust-data.html"');return res.send(await myData(pg,user.id))}
+ const pp=req.path.match(/^\/passport(?:\/(preview|shares|received))?$/)||req.path.match(/^\/(passport-shares|passport-requests|tenancies)\/([^/]+)\/(open|live|stop|decline|passport-request)$/);
+ if(pp){const call=req.method+' '+pp.slice(1).filter((x:string|undefined,i:number)=>x&&i!==1).join('/'),pid=pp[2];
+  if(call==='GET ')return res.json(await passports.mine(user));
+  if(call==='POST preview')return res.json(await passports.preview(user.id,req.body));
+  if(call==='POST shares')return res.status(201).json(await passports.share(user,req.body));
+  if(call==='GET received')return res.json(await passports.received(user.id));
+  if(call==='POST passport-shares/open')return res.json(await passports.open(user.id,pid,req.body));
+  if(call==='GET passport-shares/live')return res.json(await passports.live(user.id,pid));
+  if(call==='POST passport-shares/stop')return res.json(await passports.stop(user.id,pid));
+  if(call==='POST passport-requests/decline')return res.json(await passports.decline(user,pid));
+  if(call==='POST tenancies/passport-request')return res.status(201).json(await passports.ask(user.id,pid));
  }
  const fix=req.path.match(/^\/(tenancies|repairs|repair-photos)\/([^/]+)\/(repairs|act|picture)$/);
  if(fix){const [,on,fid,action]=fix,call=req.method+' '+on+'/'+action;
