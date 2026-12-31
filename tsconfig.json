@@ -30,6 +30,7 @@
     ".next/dev/types/**/*.ts"
   ],
   "exclude": [
+    "link",
     "node_modules"
   ]
 }

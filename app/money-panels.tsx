@@ -31,8 +31,8 @@ function Picker({tenancies,tid,setTid}:{tenancies:any[],tid:string,setTid:(id:st
  return tenancies.length>1?<label className="tenancy-pick">Tenancy<select value={tid} onChange={e=>setTid(e.target.value)}>{tenancies.map(t=><option key={t.id} value={t.id}>{t.label}{t.status==='completed'?' (completed)':t.status==='cancelled'?' (cancelled)':''}</option>)}</select></label>:<p className="muted">{tenancies[0]?.label}</p>;
 }
 export const NoTenancy=({what}:{what:string})=><div className="empty-state"><Icon name="file"/><h3>No confirmed tenancy yet.</h3><p>{what} starts once both people confirm a tenancy.</p></div>;
-/** The chosen tenancy, or the first active one. */
-export const sharedPick=(all:any[],tid:string):string=>{const rows=sharedTenancies(all);return rows.some(t=>t.id===tid)?tid:(rows.find(t=>t.status!=='completed'&&t.status!=='cancelled')||rows[0])?.id||''};
+/** The chosen tenancy, or the home someone lives in now, or the next one. */
+export const sharedPick=(all:any[],tid:string):string=>{const rows=sharedTenancies(all);return rows.some(t=>t.id===tid)?tid:(rows.find(t=>['active','ending','term_ended'].includes(t.phase))||rows.find(t=>t.status!=='completed'&&t.status!=='cancelled')||rows[0])?.id||''};
 export function usePicked({tenancies,tid,setTid}:Pick<Props,'tenancies'|'tid'|'setTid'>){const rows=sharedTenancies(tenancies),id=sharedPick(tenancies,tid);
  // Once a home is shown it stays, even when another tenancy is confirmed meanwhile.
  useEffect(()=>{if(id&&id!==tid)setTid(id)},[id,tid]);
