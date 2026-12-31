@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState,type CSSProperties,type ReactNode} from 'react';
 import {choices,count,items,problems,ranges,startWith,styles,writeAgreement,type Options,type Slider,type Use} from '../server/agreement-text';
 import {legalCheck} from '../server/legal-check';
-import AgreementArt from './agreement-art';
+import {AgreementArt} from './topic-art';
 import {OwnItems,OwnRules,useFavourites} from './agreement-own';
 import {rm} from './money-panels';
 import {HomePicture} from './topic-art';

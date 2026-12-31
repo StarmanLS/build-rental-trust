@@ -23,6 +23,8 @@ The percentage in each update is finished items divided by all items. An item co
 | 17 | Agreements for homes and businesses, own rules with a legal check, favourites, real building photos | Done |
 | 18 | The full app from a private link | Done |
 | 19 | Homes to rent: listing steps, room photos, search, saved homes and reports | Done |
+| 20 | Visits: open times, requests, confirmation, address shown only then, what happened | Done |
+| 21 | New look: 3D icons, rounder typeface, 41% fewer words | Done |
 
 The owner added items 11, 12 and 17 to 19 on 31 December 2026. Each remaining feature starts with a look at 15 other products.
 

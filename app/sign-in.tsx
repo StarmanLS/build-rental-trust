@@ -23,7 +23,7 @@ export async function startSignIn(providerId:string){
 export function InviteNote({children}:{children:ReactNode}){return <div className="info-box"><Icon name="mail"/><p>{children}</p></div>}
 export function SignInCard({identity,busy,invited,onStart}:{identity:{mode:string,label:string},busy:boolean,invited:boolean,onStart:()=>void}){
  const [help,setHelp]=useState(false);
- return <section className="auth-card" aria-labelledby="sign-in-title"><div className="auth-card-heading"><h2 id="sign-in-title">Welcome to Rental Trust</h2><p>One sign-in for tenants, landlords and agents.</p></div>
+ return <section className="auth-card" aria-labelledby="sign-in-title"><div className="auth-card-heading"><h2 id="sign-in-title">Welcome to Rental Trust</h2></div>
   {invited&&<InviteNote>You have a tenancy invitation. Sign in and we’ll bring you back to it.</InviteNote>}
   <button className="primary full" disabled={busy} onClick={onStart}>{busy?'Opening sign-in…':'Continue with MyDigital ID'}<Icon name="arrow"/></button>
   <button className="text-button" aria-expanded={help} aria-controls="other-sign-in" onClick={()=>setHelp(!help)}>No MyDigital ID?</button>
@@ -37,7 +37,7 @@ export function ContactEmail({name,pendingEmail,invited,busy,api,act,refresh}:{n
  async function loadMail(){setMailError(false);setMail(null);try{setMail((await api('/local-mail')).filter((m:any)=>m.recipient===pendingEmail).slice(0,1))}catch{setMail([]);setMailError(true)}}
  useEffect(()=>{if(waiting)loadMail()},[waiting,pendingEmail]);
  async function submit(e:FormEvent<HTMLFormElement>){e.preventDefault();const email=new FormData(e.currentTarget).get('email');await act(async()=>{await api('/me/contact-email',{email});setChanging(false);await loadMail()})}
- return <main className="setup-page"><div className="setup-layout"><section><span className="overline">YOUR CONTACT EMAIL</span><h1>Where can<br/>{' '}we reach you?</h1><p>Hi, {name}. Signing in doesn’t give us your email, so tell us where to send invitations and notices.</p><div className="trust-line"><Icon name="shield"/> Your email isn’t used to check who you are.</div></section>
+ return <main className="setup-page"><div className="setup-layout"><section><span className="overline">YOUR CONTACT EMAIL</span><h1>Where can<br/>{' '}we reach you?</h1><p>Hi, {name}. Where should we send your messages?</p><div className="trust-line"><Icon name="shield"/> Your email isn’t used to check who you are.</div></section>
   <div className="setup-card">{invited&&<InviteNote>Use the email address your tenancy invitation was sent to.</InviteNote>}
   {waiting?<><span className="step-chip">Waiting for you to confirm</span><h2>Check your inbox.</h2><p>We sent a link to <strong>{pendingEmail}</strong>. Open it in this browser within one hour.</p>
    <div className="local-mailbox" aria-live="polite"><span className="overline">LOCAL MAILBOX</span>{mail===null?<p>Opening the local mailbox…</p>:mailError?<><p role="alert">The local mailbox could not be opened.</p><button className="text-button" onClick={loadMail}>Try again</button></>:mail.length?mail.map(m=><a key={m.id} href={m.link}>{m.subject}<Icon name="arrow"/></a>):<p>No message yet.</p>}<small>This preview sends no real email. Messages arrive here instead.</small></div>

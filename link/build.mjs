@@ -38,7 +38,7 @@ plugins:[{name:'shims',setup(b){
 }}]});
 for(const [a,b] of [['pglite.wasm','pglite.wasm'],['initdb.wasm','initdb.wasm'],['pglite.data','pglite-data.bin']])fs.copyFileSync(R+'/node_modules/@electric-sql/pglite/dist/'+a,'out/'+b);
 for(const f of ['vista-mutiara.jpg','una-residence.jpg','orion-condominium.jpg','residensi-far-east.jpg','jalan-yau-tet-shin.jpg'])fs.copyFileSync(R+'/scripts/demo-photos/'+f,'out/'+f);
-fs.copyFileSync(R+'/app/globals.css','out/app.css');
+fs.writeFileSync('out/app.css',fs.readFileSync(R+'/app/globals.css','utf8').replace('url(/fonts/','url(fonts/'));fs.cpSync(R+'/public/art','out/art',{recursive:true});fs.cpSync(R+'/public/fonts','out/fonts',{recursive:true});
 fs.writeFileSync('out/index.html',`<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Rental Trust</title>
 <meta name="claude:search" content="Rental Trust, a private rental app for landlords, tenants and agencies. Write and sign a tenancy agreement, send rent slips, hold a deposit, chat, report repairs, record a home with photos, review each other and share a rental passport. White pages with coral buttons and photos of buildings. Runs entirely in the browser.">

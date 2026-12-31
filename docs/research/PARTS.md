@@ -11,7 +11,8 @@ The owner's rule: study 15 other products or sites for every part. This list sho
 | Tenancy agreement, home and business | Yes | `TENANCY-AGREEMENT-15.md` |
 | Sign-in and first steps | Not yet | |
 | Property listings and photos | Yes | `LISTINGS-15.md` |
-| Viewings | Not yet | |
+| Viewings | Yes | `VIEWINGS-15.md` |
+| Icons and wording | 8 so far | `DESIGN.md` |
 | Invitations and tenancy setup | Not yet | |
 | Stamping | Options only | `../STAMPING-OPTIONS.md` |
 | Reviews of people, home and area | Not recorded as 15 | |
