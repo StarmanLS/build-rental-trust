@@ -26,6 +26,8 @@
 | RT-036 | Medium | Only the RM3 duty rate was checked against an LHDN document. | Compare the other rates and penalties in MyTax. | Real stamping |
 | RT-037 | Low | A signed change may need its own stamp. The app says so but does not stamp it. | Ask LHDN, then add it to stamping. | No |
 | RT-038 | Low | The deposit is not topped up when a renewal raises the rent. | Decide with the owner. | No |
+| RT-039 | Medium | Photos are kept in the database. | Add file storage before launch. | Real use |
+| RT-040 | Low | An old photo from the phone gallery cannot be told from a new one. | Take photos only in a phone app. | No |
 | RT-004 | High | Production email and trusted proxy policy incomplete. Sign-in limits share one count for all visitors, because the client address is not trusted yet. | Configure before real users. | Production |
 | RT-002 | High | Hosted PostgreSQL and deployment remain unverified. | Validate in deployment stage. | Deployment |
 | RT-005/006/007/009 | Medium | Legal/privacy pilot, full handover, broad accessibility/security acceptance and research bundle remain open. | Continue staged roadmap. | Release |
