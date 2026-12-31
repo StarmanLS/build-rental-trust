@@ -1,4 +1,4 @@
-import {createRequire} from 'module';import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';import {gzipSync} from 'zlib';
+import {createRequire} from 'module';import fs from 'fs';import path from 'path';import {fileURLToPath} from 'url';
 // Builds the app into link/out: one page with its own database, for showing it from a private link. Run: npm install && npm run build
 const D=path.dirname(fileURLToPath(import.meta.url)),R=path.dirname(D),{build}=createRequire(R+'/x.js')('esbuild');
 process.chdir(D);fs.rmSync('out',{recursive:true,force:true});fs.mkdirSync('out');
@@ -48,7 +48,9 @@ fs.writeFileSync('out/index.html',`<!DOCTYPE html>
 .boot{min-height:90vh;display:grid;place-content:center;gap:14px;text-align:center;padding:24px}.boot h1{margin:0;font-size:32px}.boot p{margin:0;max-width:44ch}.boot div{height:6px;border-radius:3px;background:#e8e8e8;overflow:hidden}.boot i{display:block;height:100%;width:3%;background:#ef4e60}</style></head>
 <body><div id="root"><main class="boot"><h1>Rental Trust</h1><p id="boot-step" role="status">Starting Rental Trust…</p><div><i id="boot-bar"></i></div></main></div><script type="module" src="app.js"></script></body></html>`);
 
-// Slip reading, kept beside the page.
-for(const [a,b] of [['tesseract.js/dist/worker.min.js','reader-worker.js'],['tesseract.js-core/tesseract-core-simd-lstm.wasm.js','reader-core.js'],['@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz','reader-english.bin']])fs.copyFileSync(R+'/node_modules/'+a,'out/'+b);
-// The reader asks for its English file by its own name; it is served here under a plain one.
-fs.writeFileSync('out/reader-worker.js',"{const f=self.fetch.bind(self);self.fetch=(u,o)=>f(String(u).replace(/[^/]*traineddata[^/]*$/,'reader-english.bin'),o)}\n"+fs.readFileSync('out/reader-worker.js','utf8'));
+// Slip reading, kept beside the page. The reader asks for its English file by name; it is answered from a script,
+// because a plain data file is served as a download and visitors on a public link would not get it.
+const kept=f=>fs.readFileSync(R+'/node_modules/'+f);
+fs.writeFileSync('out/reader-core.js',kept('tesseract.js-core/tesseract-core-simd-lstm.wasm.js'));
+fs.writeFileSync('out/reader-english.js','self.englishData="'+kept('@tesseract.js-data/eng/4.0.0_best_int/eng.traineddata.gz').toString('base64')+'"');
+fs.writeFileSync('out/reader-worker.js',"{const f=self.fetch.bind(self);self.fetch=async(u,o)=>{if(!/traineddata/.test(String(u)))return f(u,o);importScripts('reader-english.js');const t=atob(self.englishData),b=new Uint8Array(t.length);for(let i=0;i<t.length;i++)b[i]=t.charCodeAt(i);self.englishData='';return new Response(b)}}\n"+kept('tesseract.js/dist/worker.min.js'));
