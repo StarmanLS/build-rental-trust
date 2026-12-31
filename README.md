@@ -6,7 +6,7 @@ Local Malaysian rental workspace for landlords, tenants and property agents. Thi
 
 From `/Users/lesh/Desktop/Intan/rental-trust-app`, run `npm ci` once, then `npm run dev`. Open [http://localhost:5199/](http://localhost:5199/). Keep the terminal process running. The server listens only on `127.0.0.1:5199`. If a session ends, run `npm run dev` again from this folder; `.local` records and secrets are preserved. Use `npm test`, `npm run typecheck`, and `npm run build` for validation. Build in a separate checkout while the development preview is running, because Next.js uses a shared `.next` directory.
 
-The login screen offers two local sample accounts. Their records are for testing. The app has one account identity per person and separate tenant, landlord and agent workspaces. Access to properties, tenancies, evidence, handovers and viewings is checked by the server.
+Press **Continue with MyDigital ID**. A local "Test sign-in" page opens, where you pick a fictional person or add one. It is not MyDigital ID and checks no real identity. Messages such as email confirmation appear on screen in the local mailbox. `docs/MYDIGITALID-SWITCHOVER.md` explains how to connect the real service. The app has one account identity per person and separate tenant, landlord and agent workspaces. Access to properties, tenancies, evidence, handovers and viewings is checked by the server.
 
 ## Current scope
 

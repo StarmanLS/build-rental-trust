@@ -2,9 +2,11 @@
 
 Checkpoint 0009 · 24 November 2026. M1.2B local claimant/reviewer/photo workflows browser verified; production verification and storage remain PARTIAL.
 
+Stage 1 · 31 December 2026. MyDigital ID sign-in works through a local test provider. Seven IDs moved from NOT STARTED to PARTIAL (MB-03-007, MB-07-002, MB-07-005, MB-07-006, MB-08-001, MB-31-001, MB-31-003). Identity verification stays NOT STARTED. See `docs/reports/stage-1/REPORT.md`.
+
 Canonical machine register: `../rental-trust-research/development-plan/requirements.json`. The table retains all 839 existing unique identifiers. This mixed-granularity register includes section contracts and listed clauses; a section contract is not separate completion credit for its child clauses. No ID was added or removed. Prompt 008 moved 20 existing IDs from NOT STARTED to PARTIAL: MB-08-003, MB-08-004, MB-08-005, MB-08-006, MB-08-007, MB-08-008, MB-08-009, MB-08-010, MB-08-011, MB-09-005, MB-09-006, MB-09-007, MB-09-008, MB-09-010, MB-09-012, MB-09-013, MB-09-014, MB-09-015, MB-09-017, MB-09-018. The local workflow implements parts of these contracts, but scanning, independent identity checks, live Maps, production storage remain open. Prompt 009 completed the local Chrome upload/review/photo acceptance path without changing broad status categories.
 
-TESTED 0; IMPLEMENTED — NOT TESTED 17; PARTIAL 74; NOT STARTED 748; BLOCKED 0; TOTAL 839. Broad tested coverage 0.00%. The M1.2B milestone is PARTIAL. Prompt 009 final regression passed 80/80; typecheck and isolated build passed. Chrome uploaded synthetic files and completed claimant, reviewer and photo journeys at desktop and mobile widths. This does not imply production acceptance of broad requirements; live Maps, independent checks and secure storage remain open.
+TESTED 0; IMPLEMENTED — NOT TESTED 17; PARTIAL 81; NOT STARTED 741; BLOCKED 0; TOTAL 839. Broad tested coverage 0.00%. The M1.2B milestone is PARTIAL. Prompt 009 final regression passed 80/80; typecheck and isolated build passed. Chrome uploaded synthetic files and completed claimant, reviewer and photo journeys at desktop and mobile widths. This does not imply production acceptance of broad requirements; live Maps, independent checks and secure storage remain open.
 
 Historical register text and earlier machine snapshots remain preserved in `docs/reports/0001/` through `0007-m12a/`.
 
@@ -68,7 +70,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-03-004 | Backend framework | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-03-005 | Database | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-03-006 | Database migrations | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-03-007 | Authentication | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-03-007 | Authentication | PARTIAL | PARTIAL | Stage 1: OpenID Connect sign-in through a local test provider; real MyDigital ID not connected; Local browser and automated checks at Stage 1; not production accepted |
 | MB-03-008 | Existing user roles | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-03-009 | Existing pages | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-03-010 | Existing APIs | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -128,11 +130,11 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-06-018 | Keep the user experience simple. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-07 | Full section contract, including all prose constraints; see source lines 268–313 | PARTIAL | PARTIAL | ../../rental-trust-app/docs/evidence/CHECKPOINT-2026-11-10.md; Synthetic foundation only; full section acceptance and production validation outstanding |
 | MB-07-001 | Registration | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-07-002 | Login | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-07-002 | Login | PARTIAL | PARTIAL | Stage 1: "Continue with MyDigital ID" is the only way in; test provider only; Local browser and automated checks at Stage 1; not production accepted |
 | MB-07-003 | Logout | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-07-004 | Password reset | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-07-005 | Email verification | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-07-006 | Session management | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-07-004 | Password reset | NOT STARTED | NOT STARTED | Passwords removed in Stage 1 by owner decision; no reset is needed while MyDigital ID is the only sign-in |
+| MB-07-005 | Email verification | PARTIAL | PARTIAL | Stage 1: contact email confirmed through the local mailbox; no real email service; Local browser and automated checks at Stage 1; not production accepted |
+| MB-07-006 | Session management | PARTIAL | PARTIAL | Stage 1: sign-out, account switching and sign-out on provider change; no session list for users; Local browser and automated checks at Stage 1; not production accepted |
 | MB-07-007 | Account recovery | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-07-008 | Multi-factor authentication where appropriate | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-07-009 | Profile management | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -148,7 +150,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-07-019 | Moderator | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-07-020 | System administrator | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-08 | Full section contract, including all prose constraints; see source lines 314–358 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
-| MB-08-001 | Account authentication | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-08-001 | Account authentication | PARTIAL | PARTIAL | Stage 1: accounts matched by issuer plus subject; test provider only; Local browser and automated checks at Stage 1; not production accepted |
 | MB-08-002 | Identity verification | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-08-003 | Property ownership verification | PARTIAL | PARTIAL | Local claimant/evidence/reviewer path passed Chrome upload and refresh checks in Prompt 009; independent verification, scanning, storage and legal review remain open. |
 | MB-08-004 | Agent authority verification | PARTIAL | PARTIAL | Local claimant/evidence/reviewer path passed Chrome upload and refresh checks in Prompt 009; independent verification, scanning, storage and legal review remain open. |
@@ -627,9 +629,9 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-30-009 | Audit review | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-30-010 | Platform configuration | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-31 | Full section contract, including all prose constraints; see source lines 1388–1430 | PARTIAL | PARTIAL | ../../rental-trust-app/docs/evidence/CHECKPOINT-2026-11-10.md; Synthetic foundation only; full section acceptance and production validation outstanding |
-| MB-31-001 | Secure authentication | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-31-001 | Secure authentication | PARTIAL | PARTIAL | Stage 1: state, nonce, PKCE, signed token checks and production lockout of the test provider; Local browser and automated checks at Stage 1; not production accepted |
 | MB-31-002 | Multi-factor authentication where appropriate | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-31-003 | Session protection | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-31-003 | Session protection | PARTIAL | PARTIAL | Stage 1: database sessions, 8-hour limit, sign-out revokes; hosted cookie and proxy policy open; Local browser and automated checks at Stage 1; not production accepted |
 | MB-31-004 | Backend authorization | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-31-005 | Input validation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-31-006 | Secure file uploads | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
