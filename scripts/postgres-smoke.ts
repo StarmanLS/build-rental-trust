@@ -5,6 +5,8 @@ import assert from 'node:assert/strict';
 import {openPostgres} from '../server/db';
 import {DomainError,RentalService} from '../server/domain';
 import {LifecycleService} from '../server/lifecycle';
+import {ReviewService} from '../server/reviews';
+import {topics} from '../server/review-questions';
 import {ContactEmailService} from '../server/identity-accounts';
 const url=process.env.RENTAL_TEST_DATABASE_URL;
 if(!url)throw new Error('Set RENTAL_TEST_DATABASE_URL to a dedicated test database. No connection attempted.');
@@ -52,9 +54,18 @@ try{
   const byManager=asked[0].status==='fulfilled',pid=(asked.find(r=>r.status==='fulfilled') as PromiseFulfilledResult<{id:string}>).value.id;
   const ended=await Promise.allSettled([life.withdraw(byManager?'m':won.id,pid),life.respond(byManager?won.id:'m',pid,{decision:'accept'})]);assert.equal(ended.filter(r=>r.status==='fulfilled').length,1);
  }
+ // Both people save their review at the same moment: both are published, once, and never before the other exists.
+ const reviews=new ReviewService(db.pg,()=>'2027-06-02'),fill=(a:keyof typeof topics)=>Object.fromEntries(topics[a].map(([key])=>[key,4]));
+ const done=(await db.pg.query("SELECT t.id,p.user_id tenant FROM tenancies t JOIN participants p ON p.tenancy_id=t.id JOIN properties h ON h.id=t.property_id WHERE h.label LIKE 'Race home%'")).rows;assert.equal(done.length,15);
+ for(const t of done){
+  await db.pg.query("UPDATE tenancies SET status='completed',closed_at='2027-06-01T04:00:00Z' WHERE id=$1",[t.id]);
+  await Promise.all([reviews.submit(t.tenant,t.id,{person:{answers:fill('landlord'),rentAgain:'yes'},property:{answers:fill('property')}}),reviews.submit('m',t.id,{person:{answers:fill('tenant'),rentAgain:'yes'}})]);
+  assert.equal((await db.pg.query("SELECT 1 FROM reviews WHERE tenancy_id=$1 AND status='published'",[t.id])).rows.length,3);assert.equal((await db.pg.query("SELECT 1 FROM events WHERE tenancy_id=$1 AND action='Reviews published'",[t.id])).rows.length,1);
+ }
+ const target=(await reviews.mine('m')).aboutMe[0].id,replies=await Promise.allSettled([1,2].map(()=>reviews.reply('m',target,{body:'Thank you.'})));assert.equal(replies.filter(r=>r.status==='fulfilled').length,1);assert.ok((replies.find(r=>r.status==='rejected') as PromiseRejectedResult).reason instanceof DomainError);
  await db.pg.close();db=undefined;
  db=await openPostgres(scoped.toString());assert.equal((await db.pg.query('SELECT * FROM tenancies')).rows.length,31);
- console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests and reconnection passed.');
+ console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews and reconnection passed.');
 }finally{
  if(db)await db.pg.close();
  // Only the randomized schema created above is removed; never the supplied database or pre-existing schemas.

@@ -33,7 +33,7 @@ async function signOut(){await page.getByRole('button',{name:'Sign out'}).click(
 async function reviewer(){
  await testSignIn(page,origin,'Review Officer');
  await openLandlord(page);
- await page.getByRole('button',{name:'Reviews',exact:true}).click();
+ await page.getByRole('button',{name:'Reviewer',exact:true}).click();
  await page.getByRole('heading',{name:'Property claims for review'}).waitFor();
 }
 async function request(path:string,data:unknown){return page.request.post(origin+'/api/v1'+path,{headers:{Origin:origin},data})}

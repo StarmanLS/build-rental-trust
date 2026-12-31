@@ -199,41 +199,41 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-10-014 | Disputed | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Separate open or resolved record; state and access unchanged; local synthetic data only |
 | MB-10-015 | Cancelled | PARTIAL | PARTIAL | docs/reports/stage-2/REPORT.md; Draft at once; confirmed only with agreement before the start date; local synthetic data only |
 | MB-11 | Full section contract, including all prose constraints; see source lines 438–532 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
-| MB-11-001 | Negativity bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-11-001 | Negativity bias | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Worded topics and a right of reply; no single score; local synthetic data only |
 | MB-11-002 | Selection bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-11-003 | Extreme experience bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-11-004 | Confirmation bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-11-005 | Anchoring bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-11-006 | Recency bias | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-007 | Retaliation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-11-007 | Retaliation | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Blind window and publication together; local synthetic data only |
 | MB-11-008 | Power imbalance | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-009 | Fake reviews | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-11-009 | Fake reviews | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Only the two parties of a completed tenancy; local synthetic data only |
 | MB-11-010 | Rating inflation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-011 | Small sample sizes | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-11-011 | Small sample sizes | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; No averages below three reviews; counts always shown; local synthetic data only |
 | MB-11-012 | Review manipulation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-013 | Two-way reviews | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-014 | Independent submission | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-015 | Review deadlines | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-016 | Simultaneous publication | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-017 | Structured questions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-018 | Written feedback | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-019 | Evidence references | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-020 | Right of reply | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-021 | Appeals | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-022 | Moderation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-023 | Review corrections | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-024 | Communication | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-025 | Maintenance response | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-026 | Agreement clarity | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-027 | Property accuracy | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-028 | Deposit handling | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-029 | Communication | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-030 | Property care | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-031 | Agreement compliance | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-032 | Handover cooperation | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-033 | Property condition | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-034 | Listing accuracy | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-11-035 | Facilities | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-11-013 | Two-way reviews | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Both sides; local synthetic data only |
+| MB-11-014 | Independent submission | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Never reveals that the other person has written; local synthetic data only |
+| MB-11-015 | Review deadlines | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; 14 days, Asia/Kuala_Lumpur; local synthetic data only |
+| MB-11-016 | Simultaneous publication | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Published together, or alone after the window; local synthetic data only |
+| MB-11-017 | Structured questions | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Five worded steps and “Not applicable”; local synthetic data only |
+| MB-11-018 | Written feedback | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Optional, checked before publication; local synthetic data only |
+| MB-11-019 | Evidence references | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Shown only as “Linked to a tenancy record”; local synthetic data only |
+| MB-11-020 | Right of reply | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; One reply each; local synthetic data only |
+| MB-11-021 | Appeals | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Once, to a different moderator; local synthetic data only |
+| MB-11-022 | Moderation | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Reasons and history kept; own tenancies refused; local synthetic data only |
+| MB-11-023 | Review corrections | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Editable until publication; visible redaction only; local synthetic data only |
+| MB-11-024 | Communication | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-025 | Maintenance response | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-026 | Agreement clarity | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-027 | Property accuracy | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-028 | Deposit handling | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-029 | Communication | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-030 | Property care | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-031 | Agreement compliance | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-032 | Handover cooperation | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-033 | Property condition | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-034 | Listing accuracy | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
+| MB-11-035 | Facilities | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
 | MB-11-036 | Maintenance history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-12 | Full section contract, including all prose constraints; see source lines 533–568 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
 | MB-12-001 | Identity verification status | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |

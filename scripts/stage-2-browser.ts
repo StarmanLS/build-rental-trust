@@ -12,12 +12,12 @@ if(!process.env.DATABASE_URL)throw new Error('Set DATABASE_URL to the disposable
 const origin='http://localhost:5199',out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/stage-2');await mkdir(out,{recursive:true});
 const width=Number(process.env.WIDTH||1280),stamp=String(Date.now()).slice(-6),home=`Taman Uji ${stamp}`,address=`${stamp} Jalan Uji, Kuala Lumpur`;
 const browser=await chromium.launch(launchOptions),page=await (await browser.newContext({viewport:{width,height:900}})).newPage();page.setDefaultTimeout(15000);
-const problems:string[]=[];page.on('pageerror',e=>problems.push(e.message));page.on('response',r=>{if(r.status()>=500)problems.push(`${r.status()} ${r.url()}`)});
+const problems:string[]=[];page.on('pageerror',e=>problems.push(e.message));page.on('response',r=>{if(r.status()>=500||r.status()===429)problems.push(`${r.status()} ${r.url()}`)});
 let n=0;const shot=async(name:string)=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name}: page is wider than the screen`);await page.screenshot({path:join(out,`${width}-${String(++n).padStart(2,'0')}-${name}.png`)})};
 const button=(name:string|RegExp,scope:Page|ReturnType<Page['locator']>=page)=>scope.getByRole('button',{name,exact:typeof name==='string'});
 const signOut=async()=>{await button('Sign out').click();await page.getByRole('heading',{name:'Welcome to Rental Trust'}).waitFor()};
 const landlord=async()=>{await testSignIn(page,origin,'Aina');await openLandlord(page)};
-const reviewer=async()=>{await testSignIn(page,origin,'Review Officer');await openLandlord(page);await button('Reviews').click();await page.getByRole('heading',{name:'Property claims for review'}).waitFor()};
+const reviewer=async()=>{await testSignIn(page,origin,'Review Officer');await openLandlord(page);await button('Reviewer').click();await page.getByRole('heading',{name:'Property claims for review'}).waitFor()};
 async function tenant(){await testSignIn(page,origin,'Daniel');const choice=button(/I’m a tenant/),inside=page.getByRole('navigation',{name:'Workspace navigation'});await choice.or(inside).first().waitFor();if(await choice.isVisible())await choice.click();const setup=page.getByRole('heading',{name:'What should we call you?'});await setup.or(page.getByRole('navigation',{name:'Workspace navigation'})).first().waitFor();if(await setup.isVisible())await button(/Continue to/).click();await button('My tenancies').click()}
 const card=()=>page.locator('.tenancy-card').filter({has:page.getByRole('heading',{name:home,exact:true})}).first();
 const openCard=async(action:string)=>{await button('Properties').click();await page.locator('.property-card').filter({has:page.getByRole('heading',{name:home})}).getByRole('button',{name:action}).click()};
@@ -54,7 +54,7 @@ try{
  await card().getByRole('button',{name:'Ask to complete'}).click();await button('Ask to confirm').click();await card().getByText('Awaiting response.').waitFor();await signOut();
  await tenant();await card().getByRole('button',{name:'Confirm it is complete'}).click();await card().getByText('Completed',{exact:true}).waitFor();await card().scrollIntoViewIfNeeded();await shot('completed');
  await button('Handover').click();await page.getByLabel('Tenancy').selectOption({label:home});await button(/Add move-out/).waitFor();await button('Agreements').click();await page.getByLabel('Tenancy').selectOption({label:home});await page.getByText('This tenancy is closed.').waitFor();
- await button('Overview').click();await page.getByText('Completed rentals').waitFor();await shot('tenant-overview');await signOut();await landlord();await page.getByText('Scheduled rent').waitFor();await page.locator('.dashboard-tile-grid').scrollIntoViewIfNeeded();await shot('landlord-tiles');
+ await button('Overview').click();await page.getByText('Completed rentals',{exact:true}).waitFor();await shot('tenant-overview');await signOut();await landlord();await page.getByText('Scheduled rent').waitFor();await page.locator('.dashboard-tile-grid').scrollIntoViewIfNeeded();await shot('landlord-tiles');
  assert.deepEqual(problems,[]);console.log(`Stage 2 journeys passed at ${width}px.`);
-}catch(e){await page.screenshot({path:join(process.env.FAILURE_DIR||'/tmp',`stage2-fail-${width}.png`)});console.error(`Failed at ${width}px: ${(e as Error).message.slice(0,600)}`);process.exitCode=1}
+}catch(e){await page.screenshot({path:join(process.env.FAILURE_DIR||'/tmp',`stage2-fail-${width}.png`)});console.error(problems.slice(0,3));console.error(`Failed at ${width}px: ${(e as Error).message.slice(0,600)}`);process.exitCode=1}
 finally{await browser.close();await db.pg.close()}
