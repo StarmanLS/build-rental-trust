@@ -1,6 +1,9 @@
 /** One family of soft 3D icons for the whole app. Files and licence are in public/art. */
 export const Art=({name,className='art'}:{name:string,className?:string})=><img className={className} src={`/art/${name}.webp`} alt="" aria-hidden="true" width="64" height="64" draggable={false}/>;
 const topics:Record<string,string>={Overview:'home',Properties:'homes',Homes:'search',Viewings:'calendar','My viewings':'calendar',Tenancies:'key',Payments:'card',Deposit:'lock',Chat:'chat',Agreements:'agreement',Handover:'camera',Repairs:'tools',Reviews:'star',Passport:'passport',Activity:'bell',Reviewer:'scales'};
+/** Soft card colours. Pink: money to pay. Yellow: dates and repairs. Blue: papers, photos and messages. Green: homes and things that are fine. */
+const tones:Record<string,string>={Payments:'pink',Deposit:'pink',Repairs:'yellow',Viewings:'yellow','My viewings':'yellow',Activity:'yellow',Reviews:'yellow',Agreements:'blue',Handover:'blue',Chat:'blue',Passport:'blue'};
+export const tone=(topic:string)=>'tone-'+(tones[topic]||'green');
 export default function TopicArt({name}:{name:string}){return <Art name={topics[name]||'home'} className="topic-art"/>}
 const kinds:Record<string,string>={water:'drop',electric:'bolt',aircon:'snowflake',appliance:'plug',door:'door',damp:'rain',pests:'roach',other:'wrench'};
 export const KindArt=({name}:{name:string})=><Art name={kinds[name]||'wrench'} className="kind-art"/>;

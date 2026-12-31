@@ -28,7 +28,9 @@ const no=(f:()=>Promise<unknown>,...status:number[])=>assert.rejects(f,(e:any)=>
 const offer=(tid:string,o={})=>ren.propose('landlord',tid,{endDate:'2027-12-31',rent:1600,...o});
 const renew=async(tid:string)=>{const {id}=await offer(tid);return (await ren.respond('tenant',id,{decision:'accept'})).tenancyId as string};
 const hold=async(tid:string)=>{await dep.propose('landlord',tid,{plan:'1+1'});await dep.respond('tenant',tid,{accept:true,plan:'1+1'});await dep.payIn('tenant',tid)};
-const finish=async(tid:string,on:string)=>{today=on;const p=await life.propose('landlord',tid,{kind:'complete'});await life.respond('tenant',p.id,{decision:'accept'})};
+const finish=async(tid:string,on:string)=>{today=on;const p=await life.propose('landlord',tid,{kind:'complete'});await life.respond('tenant',p.id,{decision:'accept'});
+ // The database dates this with the real clock, so give it the day these tests pretend it is.
+ await db.pg.query('UPDATE tenancies SET closed_at=$1 WHERE id=$2',[on+'T04:00:00Z',tid])};
 const entries=async(tid:string)=>Object.fromEntries((await dep.view('tenant',tid)).deposit!.entries.map((e:any)=>[e.kind,e.amount]));
 const sign=async(tid:string)=>{await agr.write('landlord',tid,defaults);for(const w of ['landlord','tenant']){const a=(await agr.view(w,tid)).agreement!;await agr.sign(w,a.id,{fullName:'Full '+w,sha256:a.sha256,agree:true})}};
 

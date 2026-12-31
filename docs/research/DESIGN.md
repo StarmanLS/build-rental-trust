@@ -22,3 +22,8 @@ Rules from here on:
 - Seven text sizes (13, 14, 16, 18, 22, 28, 36) and three corners (8, 12, 16). Nothing moves, except the glow on AI features.
 
 Icons: Microsoft Fluent Emoji 3D, MIT licence. Typeface: Figtree, Open Font Licence. Both are kept in `public/`, so nothing is loaded from another site.
+
+## Soft colour (chosen by the owner: designs 3 and 1 together)
+- Tasks and key figures get a tint. Records stay white with a thin border.
+- Pink: money to pay. Yellow: dates, repairs, reviews. Blue: papers, photos, messages. Green: homes and settled things.
+- Overdue labels are red-pink, not the same yellow as "Due soon".

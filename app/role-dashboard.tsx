@@ -1,5 +1,5 @@
 'use client';
-import TopicArt from './topic-art';
+import TopicArt,{tone} from './topic-art';
 
 type Role = 'tenant' | 'landlord' | 'agent';
 type RecordRow = Record<string, unknown>;
@@ -22,8 +22,9 @@ const money = (minor: number) => new Intl.NumberFormat('en-MY', {style:'currency
 
 const topic:Record<string,string>={'Properties':'Properties','Property information':'Properties','Current rental':'Overview','Scheduled rent':'Payments','Rent':'Payments','Open repairs':'Repairs','Agreements':'Agreements','Reviews about you':'Reviews','Rental Trust Passport':'Passport','Clients':'Viewings','Upcoming viewings':'Viewings','Viewing history':'Viewings','Pending confirmations':'Activity','Follow-up tasks':'Activity'};
 function Tile({title,value,onClick}: {title:string;value:string|number;onClick?:()=>void}) {
+  const look='dashboard-tile '+tone(topic[title]||'Tenancies');
   const content = <><TopicArt name={topic[title]||'Tenancies'}/><span className="dashboard-tile-title">{title}</span><strong>{value}</strong></>;
-  return onClick ? <button className="dashboard-tile dashboard-tile-action" onClick={onClick}>{content}</button> : <div className="dashboard-tile">{content}</div>;
+  return onClick ? <button className={look+' dashboard-tile-action'} onClick={onClick}>{content}</button> : <div className={look}>{content}</div>;
 }
 
 export default function RoleDashboard({reviewCount,repairCount,role,properties,tenancies,viewings,userId,navigate,addProperty,addTenancy,addViewing}:Props){
