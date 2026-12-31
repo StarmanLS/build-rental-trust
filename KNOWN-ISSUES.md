@@ -1,4 +1,4 @@
-# BUILD RENTAL TRUST — known issues at Prompt 009
+# BUILD RENTAL TRUST — known issues at Stage 1
 
 | ID | Severity | Description / impact | Recommended fix | Blocking |
 |---|---|---|---|---|
@@ -11,8 +11,14 @@
 | RT-014 | High | Historical Prompt 004 source/original DB absent; earlier test claims cannot be reproduced. | Recover a verified backup separately if available. | History gap |
 | RT-013 | High | Payments, maintenance, reviews and passport remain incomplete. | Follow staged roadmap. | Full product |
 | RT-015 | Medium | No approved live AI provider/consent/audit pipeline. | Add a reviewed integration later. | Live AI |
-| RT-004 | High | Production email/MFA/recovery and trusted proxy policy incomplete. | Configure before real users. | Production |
+| RT-024 | High | Real MyDigital ID is not connected. Claim names, endpoints and behaviour are unconfirmed. | Complete onboarding, then follow `docs/MYDIGITALID-SWITCHOVER.md`. | Real sign-in |
+| RT-025 | Medium | People without MyDigital ID cannot sign in. | Owner decision. | Product |
+| RT-026 | Low | A confirmed contact email cannot be changed on screen. | Add a change flow that confirms the new address first. | Real users |
+| RT-027 | Low | Unused password hashes from earlier local accounts stay in the local database. No endpoint reads them. | Start real use with a new database. | No |
+| RT-004 | High | Production email and trusted proxy policy incomplete. Sign-in limits share one count for all visitors, because the client address is not trusted yet. | Configure before real users. | Production |
 | RT-002 | High | Hosted PostgreSQL and deployment remain unverified. | Validate in deployment stage. | Deployment |
 | RT-005/006/007/009 | Medium | Legal/privacy pilot, full handover, broad accessibility/security acceptance and research bundle remain open. | Continue staged roadmap. | Release |
 
-Resolved this cycle: RT-019 browser upload limitation through Playwright and installed Chrome; RT-022 reviewer queue refresh; EXIF portion of RT-021. Prior issue history is preserved in `docs/reports/0008-m12b/` and earlier archives.
+Resolved in Stage 1: password sign-in and recovery removed, so password reset and local MFA no longer apply.
+
+Resolved at Prompt 009: RT-019 browser upload limitation through Playwright and installed Chrome; RT-022 reviewer queue refresh; EXIF portion of RT-021. Prior issue history is preserved in `docs/reports/0008-m12b/` and earlier archives.

@@ -4,12 +4,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "dev": "NEXT_TELEMETRY_DISABLED=1 tsx server/main.ts",
+    "dev": "IDENTITY_PROVIDER=${IDENTITY_PROVIDER:-mock} NEXT_TELEMETRY_DISABLED=1 tsx server/main.ts",
     "typecheck": "tsc --noEmit",
     "test": "node --import tsx --test tests/*.test.ts",
     "build": "next build",
     "test:postgres": "node --import tsx scripts/postgres-smoke.ts",
-    "start": "PREVIEW_BUILD=1 NEXT_TELEMETRY_DISABLED=1 tsx server/main.ts"
+    "start": "IDENTITY_PROVIDER=${IDENTITY_PROVIDER:-mock} PREVIEW_BUILD=1 NEXT_TELEMETRY_DISABLED=1 tsx server/main.ts"
   },
   "dependencies": {
     "@electric-sql/pglite": "0.5.15",
@@ -19,6 +19,7 @@
     "@types/pg": "8.23.1",
     "better-auth": "1.7.18",
     "drizzle-orm": "0.45.4",
+    "jose": "6.2.16",
     "next": "16.4.5",
     "pg": "8.23.1",
     "react": "19.3.1",

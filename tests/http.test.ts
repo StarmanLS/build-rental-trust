@@ -1,17 +1,12 @@
 import {test,before,after} from 'node:test';
 import assert from 'node:assert/strict';
-import {createServer,request as nodeRequest,type Server} from 'node:http';
-import type {AddressInfo} from 'node:net';
-import {randomBytes,randomUUID} from 'node:crypto';
-import express from 'express';
-import {openDatabase} from '../server/db';
-import {createAuth} from '../server/auth';
-import {mountApi} from '../server/api';
+import {request as nodeRequest} from 'node:http';
+import {randomUUID} from 'node:crypto';
 import {RentalService} from '../server/domain';
-let db:Awaited<ReturnType<typeof openDatabase>>,server:Server,base:string,network:string,tid:string,draftId:string;
-let owner:string,tenant:string,other:string,unverified:string;
+import {newPerson,startTestApp,type TestApp} from './helpers/mock-sign-in';
+let app:TestApp,db:TestApp['db'],base:string,network:string,tid:string,draftId:string;
+let owner:string,tenant:string;
 const cookies:Record<string,string>={};
-const password='HttpSyntheticFixture!2026';
 async function request(path:string,{actor='owner',method='GET',body,raw,headers={}}:{actor?:string,method?:string,body?:unknown,raw?:string,headers?:Record<string,string>}={}){
  const response=await fetch(network+path,{method,headers:{host:new URL(base).host,origin:base,'x-forwarded-for':`127.0.0.${({owner:10,tenant:11,other:12,unverified:13,none:14} as Record<string,number>)[actor]||15}`,...(cookies[actor]?{cookie:cookies[actor]}:{}),...(body!==undefined||raw!==undefined?{'content-type':'application/json'}:{}),...headers},body:raw!==undefined?raw:body===undefined?undefined:JSON.stringify(body),redirect:'manual',signal:AbortSignal.timeout(10000)});
  return response;
@@ -22,24 +17,16 @@ async function post(path:string,body:unknown,actor='owner'){return request(path,
 async function addDoc(text:string=randomUUID()){const r=await post(`/api/v1/tenancies/${tid}/documents`,file(text));assert.equal(r.status,201);return r.json()}
 async function addHandover(){const r=await post(`/api/v1/tenancies/${tid}/handovers`,handover());assert.equal(r.status,201);const h=await r.json();const list=await (await request(`/api/v1/tenancies/${tid}/handovers`)).json();return list.reports.find((x:any)=>x.id===h.id)}
 before(async()=>{
- db=await openDatabase();const app=express();server=createServer(app);
- await new Promise<void>((resolve,reject)=>{server.once('error',reject);server.listen(0,'127.0.0.1',()=>resolve())});
- const port=(server.address() as AddressInfo).port;base=`http://localhost:${port}`;network=`http://127.0.0.1:${port}`;
- const auth=createAuth(db,randomBytes(48).toString('hex'),base);mountApi(app,db.pg,auth,base);
- // Separate synthetic client addresses avoid exhausting Better Auth's sign-in fixture bucket. Rate limits stay enabled.
- for(const name of ['owner','tenant','other','unverified']){
- const r=await post('/api/auth/sign-up/email',{name:`HTTP ${name}`,email:`http-${name}@example.invalid`,password},name);assert.equal(r.status,200);
- // Email verification is fixture setup, not an independent identity check.
- await db.pg.query('UPDATE auth_user SET email_verified=true WHERE email=$1',[`http-${name}@example.invalid`]);
- const login=await post('/api/auth/sign-in/email',{email:`http-${name}@example.invalid`,password},name);assert.equal(login.status,200);cookies[name]=login.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');assert.ok(cookies[name]);
- }
- const users=(await db.pg.query('SELECT id,email FROM auth_user')).rows;const id=(name:string)=>users.find(u=>u.email===`http-${name}@example.invalid`).id;
- owner=id('owner');tenant=id('tenant');other=id('other');unverified=id('unverified');await db.pg.query('UPDATE auth_user SET email_verified=false WHERE id=$1',[unverified]);
+ app=await startTestApp();({db,base,network}=app);
+ // Each person signs in through the test provider. The last one never confirms a contact email.
+ for(const name of ['owner','tenant','other','unverified'])cookies[name]=(await newPerson(app,`HTTP ${name}`,name==='unverified'?undefined:`http-${name}@example.invalid`)).cookieHeader;
+ const users=(await db.pg.query('SELECT id,name FROM auth_user')).rows;const id=(name:string)=>users.find(u=>u.name===`HTTP ${name}`).id;
+ owner=id('owner');tenant=id('tenant');
  const svc=new RentalService(db.pg,base);const p=await svc.createProperty(owner,{label:'HTTP fictional unit',address:'Fictional address KL',kind:'Apartment',role:'owner'});
  const terms={propertyId:p.id,startDate:'2026-01-01',endDate:'2027-12-31',rent:2200};tid=(await svc.createTenancy(owner,terms)).id;draftId=(await svc.createTenancy(owner,terms)).id;
  const invite=await svc.invite(owner,tid,{email:'http-tenant@example.invalid'});const mail=(await db.pg.query('SELECT link FROM mail WHERE link LIKE $1',[`%${invite.id}%`])).rows[0];await svc.respond({id:tenant,email:'http-tenant@example.invalid',emailVerified:true},invite.id,{decision:'accept',token:new URL(mail.link).hash.slice(1)});
 });
-after(async()=>{if(server){server.closeAllConnections();await new Promise<void>(resolve=>server.close(()=>resolve()))}if(db)await db.pg.close()});
+after(()=>app?.close());
 
 test('HTTP unauthenticated evidence/handover routes require a session',async()=>{
  for(const path of [`/tenancies/${tid}/documents`,`/tenancies/${tid}/handovers`,`/tenancies/${tid}/handover-export`,`/documents/${randomUUID()}/download`]){const r=await request('/api/v1'+path,{actor:'none'});assert.equal(r.status,401);assert.equal(r.headers.get('cache-control'),'no-store')}

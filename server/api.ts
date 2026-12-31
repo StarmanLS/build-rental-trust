@@ -7,12 +7,15 @@ import {EvidenceService} from './evidence';
 import {HandoverService} from './handover';
 import {PropertyVerificationService} from './property-verification';
 import {mapsConfig} from './maps';
+import {ContactEmailService} from './identity-accounts';
+import type {IdentityConfig} from './identity-config';
 import {ZodError} from 'zod';
 
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
-export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string){
+export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),propertyReview=new PropertyVerificationService(pg);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
 server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
 server.use('/api/auth',toNodeHandler(auth));
@@ -27,9 +30,13 @@ server.use('/api/v1',async(req:any,res:any)=>{
  // Local mail sink is intentionally operator-visible, contains synthetic mail only, and never exists in a production server.
  if(req.path==='/local-mail'&&req.method==='GET')return res.json((await pg.query('SELECT id,recipient,subject,link,created_at FROM mail ORDER BY created_at DESC LIMIT 50')).rows);
  const session=await auth.api.getSession({headers:fromNodeHeaders(req.headers)});
+ // The screens ask this first. The label describes how the person signed in, never a verified identity.
+ if(req.path==='/me'&&req.method==='GET')return res.json({identity:identityView,signedIn:!!session,...(session?{name:session.user.name,contactEmail:await contactEmail.status(session.user)}:{})});
  if(!session)throw new DomainError(401,'Please sign in');
+ if(req.path==='/me/contact-email'&&req.method==='POST')return res.json(await contactEmail.request(session.user,req.body));
+ if(req.path==='/me/contact-email/confirm'&&req.method==='POST')return res.json(await contactEmail.confirm(session.user,req.body));
+ if(!session.user.emailVerified)throw new DomainError(403,'Confirm your contact email first');
  if(!session.user.email.endsWith('@example.invalid'))throw new DomainError(403,'Use a synthetic @example.invalid account in this preview');
- if(!session.user.emailVerified)throw new DomainError(403,'Verify your email in the local mailbox');
  const user=session.user;
  if(req.path==='/dashboard'&&req.method==='GET')return res.json({...await service.dashboard(user),reviewer:await propertyReview.isReviewer(user.id),user});
  if(req.path==='/property-reviews'&&req.method==='GET')return res.json(await propertyReview.listQueue(user.id));
