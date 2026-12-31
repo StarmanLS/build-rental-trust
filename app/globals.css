@@ -228,3 +228,17 @@ textarea{font-family:inherit}.listing-form textarea{font-size:14px;line-height:1
 .deposit-hero .art,.record-hero .art,.empty-state>.art{width:48px;height:48px}
 @media(max-width:640px){.role-page{padding:32px 20px}}
 .page-heading,.page-heading.welcome{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
+
+/* Soft colour: records stay white with a thin border, tasks and key figures get a tint. The colour rule is in topic-art.tsx */
+.tone-pink{--tint:#fdecee}.tone-yellow{--tint:#fdf4df}.tone-blue{--tint:#e8f1fb}.tone-green{--tint:#e8f4ed}
+.role-card[class*=tone-],.dashboard-tile[class*=tone-],.next-steps .next-step-row,.pay-now{background:var(--tint);border-color:transparent}
+.role-card[class*=tone-]{min-height:92px}.role-card[class*=tone-]:hover,.next-steps .next-step-row:hover,.dashboard-tile-action[class*=tone-]:hover{border-color:#222;background:var(--tint)}
+.dashboard-tile[class*=tone-] .dashboard-tile-title,.dashboard-tile[class*=tone-] .dashboard-tile-detail,.next-step-row[class*=tone-] small,.pay-now p,.pay-now .dashboard-tile-title{color:#555}
+.pay-now{border-radius:16px;padding:20px 22px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:24px}.pay-now .dashboard-tile{border:0;background:none;padding:0;min-height:0}.pay-now .dashboard-tile strong{font-size:28px}.pay-now .slip-drop{background:none;padding:0;margin:0;gap:24px}
+.home-facts{gap:10px}.home-facts li{border-radius:12px;padding:12px 14px;background:#e8f4ed}.home-facts li:nth-child(4n+1){background:#fdf4df}.home-facts li:nth-child(4n+2){background:#e8f1fb}.home-facts small{color:#555}
+.badge.rose{background:#fce6ea;color:#a01f36}
+@media(max-width:640px){.pay-now{flex-direction:column;align-items:stretch;gap:16px;padding:18px}.pay-now .slip-drop{gap:12px}.role-card[class*=tone-]{min-height:84px}}
+.home-search{background:#e8f1fb;border-color:transparent;box-shadow:none}.record-next,.visit-editor{background:#fdf4df;border-color:transparent}
+.review-summaries .review-summary{background:#fdf4df;border-color:transparent}.review-summaries .review-summary:nth-child(2){background:#e8f4ed}.review-summaries .review-summary:nth-child(3){background:#e8f1fb}.review-summary .count{background:#fff}.review-summary .muted,.record-next p{color:#555}
+@media(max-width:640px){.tenancy-main>.badge{margin-left:43px}.tenancy-main:has(.home-thumb)>.badge{margin-left:0}}
+.review-summaries .review-summary h3{margin-top:0}

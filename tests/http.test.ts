@@ -26,7 +26,7 @@ before(async()=>{
  const users=(await db.pg.query('SELECT id,name FROM auth_user')).rows;const id=(name:string)=>users.find(u=>u.name===`HTTP ${name}`).id;
  owner=id('owner');tenant=id('tenant');
  const svc=new RentalService(db.pg,base);const p=await svc.createProperty(owner,{label:'HTTP fictional unit',address:'Fictional address KL',kind:'Apartment',role:'owner'});
- const terms={propertyId:p.id,startDate:'2026-01-01',endDate:'2027-12-31',rent:2200};tid=(await svc.createTenancy(owner,terms)).id;draftId=(await svc.createTenancy(owner,terms)).id;
+ const terms={propertyId:p.id,startDate:'2026-01-01',endDate:'2099-12-31',rent:2200};tid=(await svc.createTenancy(owner,terms)).id;draftId=(await svc.createTenancy(owner,terms)).id;
  const invite=await svc.invite(owner,tid,{email:'http-tenant@example.invalid'});const mail=(await db.pg.query('SELECT link FROM mail WHERE link LIKE $1',[`%${invite.id}%`])).rows[0];await svc.respond({id:tenant,email:'http-tenant@example.invalid',emailVerified:true},invite.id,{decision:'accept',token:new URL(mail.link).hash.slice(1)});
 });
 after(()=>app?.close());
@@ -49,8 +49,8 @@ test('HTTP unknown route and unsupported method cannot mutate',async()=>{assert.
 test('HTTP logout invalidates the same session cookie',async()=>{assert.equal((await post('/api/auth/sign-out',{},'other')).status,200);assert.equal((await request(`/api/v1/tenancies/${tid}/documents`,{actor:'other'})).status,401)});
 test('HTTP lifecycle routes refuse signed-out, unrelated and one-sided callers, then record both answers',async()=>{
  cookies.other=(await newPerson(app,'HTTP stranger','http-stranger@example.invalid')).cookieHeader;
- const reason='Fictional disagreement about parking',end={kind:'end_early',reason:'Fictional move',endDate:'2027-11-30'},path=`/api/v1/tenancies/${tid}`;
- for(const [p,body] of [['/terms',{startDate:'2026-01-01',endDate:'2027-01-01',rent:1}],['/cancel',{}],['/proposals',end],['/disputes',{reason}]] as const){assert.equal((await post(path+p,body,'none')).status,401);assert.equal((await post(path+p,body,'other')).status,404)}
+ const reason='Fictional disagreement about parking',end={kind:'end_early',reason:'Fictional move',endDate:'2098-11-30'},path=`/api/v1/tenancies/${tid}`;
+ for(const [p,body] of [['/terms',{startDate:'2026-01-01',endDate:'2099-01-01',rent:1}],['/cancel',{}],['/proposals',end],['/disputes',{reason}]] as const){assert.equal((await post(path+p,body,'none')).status,401);assert.equal((await post(path+p,body,'other')).status,404)}
  assert.equal((await post(path+'/cancel',{})).status,409);const asked=await post(path+'/proposals',end);assert.equal(asked.status,201);const {id}=await asked.json(),yes={decision:'accept'};
  assert.equal((await post(`/api/v1/proposals/${id}/respond`,yes,'none')).status,401);assert.equal((await post(`/api/v1/proposals/${id}/respond`,yes,'other')).status,404);assert.equal((await post(`/api/v1/proposals/${id}/respond`,yes)).status,403);assert.equal((await post(`/api/v1/proposals/${id}/withdraw`,{},'tenant')).status,403);
  const done=await post(`/api/v1/proposals/${id}/respond`,yes,'tenant');assert.equal(done.status,200);assert.equal((await done.json()).tenancyStatus,'ending');
