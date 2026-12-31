@@ -3,6 +3,7 @@ import {z} from 'zod';
 import sharp from 'sharp';
 import type {DatabasePort,QueryPort} from './db';
 import {DomainError,publishedListing} from './domain';
+import {PHOTO_LIMIT} from './listing-guide';
 
 const uuid=z.string().uuid();
 const relationships=z.enum(['owner','authorized_landlord','registered_agent','property_manager','company_representative']);
@@ -75,7 +76,7 @@ export class PropertyVerificationService {
   return this.db.transaction(async tx=>{
    await this.claimant(tx,actor,pid);
    const n=Number((await tx.query('SELECT count(*) n FROM property_photos WHERE property_id=$1 AND removed_at IS NULL',[pid])).rows[0].n);
-   if(n>=10)throw new DomainError(409,'Maximum 10 photos per property');
+   if(n>=PHOTO_LIMIT)throw new DomainError(409,`You can keep ${PHOTO_LIMIT} photos. Remove one first.`);
    if((await tx.query('SELECT 1 FROM property_photos WHERE property_id=$1 AND (source_sha256=$2 OR sha256=$3)',[pid,sourceDigest,digest])).rows.length)throw new DomainError(409,'Photo already saved');
    const id=randomUUID();
    await tx.query('INSERT INTO property_photos(id,property_id,uploader_id,filename,mime_type,byte_size,sha256,source_sha256,content_base64,room_area,sort_order,is_cover) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)',[id,pid,actor,x.filename,'image/webp',normalized.length,digest,sourceDigest,normalized.toString('base64'),x.roomArea,n,n===0]);

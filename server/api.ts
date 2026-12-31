@@ -18,6 +18,7 @@ import sharp from 'sharp';
 import {loadAssistant} from './ai/claude';
 import {DepositService} from './deposits';
 import {AgreementService} from './agreements';
+import {HomeSearchService} from './homes';
 import {FavouriteService,favouriteId} from './favourites';
 import {AgreementChangeService} from './agreement-changes';
 import {RenewalService} from './renewals';
@@ -40,7 +41,7 @@ export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<
  const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),exports=new ExportService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
- const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg,malaysiaToday,assistant.advise),favourites=new FavouriteService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
+ const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg,malaysiaToday,assistant.advise),favourites=new FavouriteService(pg),homes=new HomeSearchService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
  const identityView={mode:identity.mode,providerId:identity.providerId,label:identity.label};
 server.use((req:any,res:any,next:any)=>{res.setHeader('X-Content-Type-Options','nosniff');res.setHeader('X-Frame-Options','DENY');res.setHeader('Referrer-Policy','no-referrer');if(req.path.startsWith('/api/'))res.setHeader('Cache-Control','no-store');if(req.path.startsWith('/api/')||req.path.startsWith('/passport'))res.setHeader('X-Robots-Tag','noindex, nofollow');if(!['localhost:'+port,'127.0.0.1:'+port].includes(req.headers.host)){res.status(403).json({message:'Local preview only'});return}next();});
 // Better Auth receives the original stream, before JSON parsing.
@@ -172,7 +173,15 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(req.path==='/viewings'&&req.method==='POST')return res.status(201).json(await service.recordViewing(user.id,req.body));
  const viewingMatch=req.path.match(/^\/viewings\/([^/]+)\/respond$/);if(viewingMatch&&req.method==='POST')return res.json(await service.respondViewing(user.id,viewingMatch[1],req.body));
  if(req.path==='/properties'&&req.method==='POST')return res.status(201).json(await service.createProperty(user.id,req.body));
- if(req.path==='/listings'&&req.method==='GET')return res.json(await service.publishedListings());
+ if(req.path==='/listings'&&req.method==='GET')return res.json({homes:await homes.list(user.id),gone:await homes.gone(user.id)});
+ if(req.path==='/listing-reports'&&req.method==='GET')return res.json(await homes.queue(user.id));
+ const lm=req.path.match(/^\/(listings|listing-reports)\/([^/]+)(?:\/(save|report|decision))?$/);
+ if(lm){const call=[req.method,lm[1],lm[3]].filter(Boolean).join(' ');
+  if(call==='GET listings')return res.json(await homes.one(user.id,lm[2]));
+  if(call==='POST listings save')return res.json(await homes.save(user.id,lm[2],req.body));
+  if(call==='POST listings report')return res.status(201).json(await homes.report(user.id,lm[2],req.body));
+  if(call==='POST listing-reports decision')return res.json(await homes.decide(user.id,lm[2],req.body));
+ }
  const listingMatch=req.path.match(/^\/properties\/([^/]+)\/listing$/);if(listingMatch&&req.method==='POST')return res.json(await service.saveListing(user.id,listingMatch[1],req.body));
  const listingStatusMatch=req.path.match(/^\/properties\/([^/]+)\/listing-status$/);if(listingStatusMatch&&req.method==='POST')return res.json(await service.changeListingStatus(user.id,listingStatusMatch[1],req.body));
  const listingHistoryMatch=req.path.match(/^\/properties\/([^/]+)\/location-history$/);if(listingHistoryMatch&&req.method==='GET')return res.json(await service.listingHistory(user.id,listingHistoryMatch[1]));
