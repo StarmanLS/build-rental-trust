@@ -8,6 +8,7 @@ import {AgreementService} from '../server/agreements';
 import {defaults} from '../server/agreement-text';
 import {StampingService} from '../server/stamping';
 import {DepositService} from '../server/deposits';
+import {RenewalService} from '../server/renewals';
 import {RentalService} from '../server/domain';
 import {HandoverService} from '../server/handover';
 import {accountKey,loadIdentityConfig} from '../server/identity-config';
@@ -64,6 +65,9 @@ try{
   for(let i=0;i<9;i++)await rent(a,addMonths(s1,i),1800,i===4?6:i%2);await rent(a,addMonths(s1,9),1800,3,{text:'Recipient name not clear'});
   await say(mei,a,'The water heater stopped working this morning.',20);await say(farid,a,'Sorry about that. My plumber can come on Saturday.',20);await say(mei,a,'He did not come, so I paid someone else. I kept the receipt.',12);await say(mei,a,'Can I use my deposit to pay the last two months of rent?',2);
   now=real;const repair=await judge.open(mei.id,a,{topic:'repair',item:'Water heater',amount:320,statement:'I paid a plumber after the first visit was missed.'});reading={amount:28000};await judge.addFile(mei.id,repair.id,await picture(quote('Example Plumbing: receipt','Water heater repair',280)));reading={};await judge.answer(farid.id,repair.id,{answer:'disagree',text:'I would have sent my own plumber the week after.'});
+
+  // Farid offers another year. Mei can accept, and the deposit moves across.
+  await new RenewalService(pg,clock).propose(farid.id,a,{endDate:addDays(addMonths(s1,24),-1),rent:1850,note:'Happy for you to stay another year.'});
 
   // 2. Just completed: the landlord claims damage from the deposit and the tenant has not answered yet.
   const s2=addMonths(addDays(real,-2),-12),b=await home('Garden View 3-5',s2,addDays(addMonths(s2,12),-1),1500,'1+1');
