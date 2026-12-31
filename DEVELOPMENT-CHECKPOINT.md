@@ -1,12 +1,12 @@
-# BUILD RENTAL TRUST — Stage 8 checkpoint
+# BUILD RENTAL TRUST — Stage 9 checkpoint
 
-31 December 2026. Branch `stage-8-colour`, from `main` at `1e8cc5f`. No database change.
+31 December 2026. Branch `stage-9-repairs`, from `main` at `5fe29fc`. Migration 016 is additive; migrations 001 to 015 are unchanged.
 
-**State:** each part of the app has its own colour and drawing on a white page. Move-in and move-out photos were merged in Stage 7.
+**State:** repairs run from a photo report to a visit, a price and the tenant confirming the fix. Colour and look were merged in Stage 8.
 
 **Unchanged:** sign-in uses the local test provider, uploaded PDFs stay quarantined, publication still needs a confirmed Google place. No real money, WhatsApp messages, stamping or live AI.
 
-**Verified:** 184 of 184 tests, typecheck, build, PostgreSQL check, and browser journeys at 1280px and 390px. See `docs/reports/stage-8/REPORT.md`.
+**Verified:** 190 of 190 tests, typecheck, build, PostgreSQL check, and browser journeys at 1280px and 390px. See `docs/reports/stage-9/REPORT.md`.
 
 **Run:** `npm run demo`, then [http://localhost:5199/](http://localhost:5199/).
 
