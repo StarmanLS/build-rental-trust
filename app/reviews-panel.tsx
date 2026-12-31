@@ -34,7 +34,7 @@ function ReviewForm({item,busy,onSave,onClose}:{item:any,busy:boolean,onSave:(bo
   <div className="button-pair"><button className="secondary" type="button" onClick={onClose}>Close</button><button className="primary" disabled={busy}>{busy?'Saving…':'Save review'}</button></div>
  </form>;
 }
-function Answers({r}:{r:any}){return <dl className="review-answers">{topics[r.about as About].map(([k,label])=><div key={k}><dt>{label}</dt><dd>{word(r.answers[k])}</dd></div>)}{r.rentAgain&&<div><dt>Would rent again</dt><dd>{rentAgain.find(a=>a[0]===r.rentAgain)?.[1]}</dd></div>}</dl>}
+export function Answers({r}:{r:any}){return <dl className="review-answers">{topics[r.about as About].map(([k,label])=><div key={k}><dt>{label}</dt><dd>{word(r.answers[k])}</dd></div>)}{r.rentAgain&&<div><dt>Would rent again</dt><dd>{rentAgain.find(a=>a[0]===r.rentAgain)?.[1]}</dd></div>}</dl>}
 function Decisions({list,busy,run,api}:{list:any[],busy:boolean,run:Run,api:Api}){
  const [open,setOpen]=useState('');
  return <>{list.map(d=><div className="tenancy-note" key={d.id}><strong>{d.kind==='appeal'?'Appeal decision':d.kind==='report'?'Decision on a report':'Decision'}{d.target==='reply'?' about the reply':''}: {outcomes[d.outcome]}</strong><p>{d.reason}</p>
@@ -56,7 +56,7 @@ function ReviewItem({r,busy,run,api,heading}:{r:any,busy:boolean,run:Run,api:Api
   {open&&<form className="tenancy-form" key={open} onSubmit={send}>{open==='reply'?<><h4>Your reply</h4><p>You can reply once. Everyone who can read the review can read your reply.</p><label>Reply<textarea name="body" required minLength={2} maxLength={COMMENT_LIMIT}/></label></>:<><h4>Report for breaking a rule</h4><p>Disagreeing with it is not a reason for removal. You can use your reply for that.</p><label>Rule it breaks<select name="rule" required defaultValue=""><option value="" disabled>Choose a rule</option>{reportRules.map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label><label>What breaks the rule?<textarea name="detail" required minLength={10} maxLength={1000}/></label></>}<div className="button-pair"><button className="secondary" type="button" onClick={()=>setOpen(null)}>Close</button><button className="primary" disabled={busy}>{open==='reply'?'Publish reply':'Send report'}</button></div></form>}
  </article>;
 }
-function Summary({s,title}:{s:any,title:string}){
+export function Summary({s,title}:{s:any,title:string}){
  return <div className="review-summary"><h3>{title} <span className="count">{s.count}</span></h3>{s.count===0?<p className="muted">No published reviews yet.</p>:!s.topics?<p className="muted">Averages appear after {AVERAGE_MINIMUM} reviews. Until then, read each answer.</p>:<><dl className="review-answers">{s.topics.map((t:any)=><div key={t.key}><dt>{t.label}</dt><dd>{t.average===null?'Too few answers':`${word(Math.round(t.average))} (${t.average} of 5)`}<small>{t.answers} {t.answers===1?'answer':'answers'}</small></dd></div>)}</dl>{s.rentAgain&&<p className="muted">Would rent again: {s.rentAgain.yes} yes, {s.rentAgain.no} no.</p>}</>}</div>;
 }
 export default function ReviewsPanel({role,api,onChange}:{role:string,api:Api,onChange:()=>void}){

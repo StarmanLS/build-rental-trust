@@ -20,6 +20,7 @@ import {PaymentService} from '../server/payments';
 import {topics} from '../server/review-questions';
 import {ReviewService} from '../server/reviews';
 import {RepairService} from '../server/repairs';
+import {PassportService} from '../server/passport';
 import type {Reading} from '../server/slip-reader';
 import {exampleSlipSVG} from '../server/whatsapp';
 if(process.env.NODE_ENV==='production')throw new Error('The demo account is for the local preview only.');
@@ -98,6 +99,8 @@ try{
   now=real;const s4=addDays(real,14),p4=await service.createProperty(farid.id,{label:'River Terrace 21',address:'Fictional home, River Terrace 21, Petaling Jaya',kind:'Terrace house',role:'owner'}),t4=await service.createTenancy(farid.id,{propertyId:p4.id,startDate:s4,endDate:addDays(addMonths(s4,24),-1),rent:1400}),i4=await service.invite(farid.id,t4.id,{email:mei.email});
   await service.respond(mei as any,i4.id,{token:new URL(i4.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t4.id,{payeeName:'Farid Rahman',last4:'4321'});await deposits.propose(farid.id,t4.id,{plan:'2+0.5',agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t4.id,{accept:true,plan:'2+0.5'});await agreement(t4.id,false,[farid]);
   await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'house',bedrooms:1,bathrooms:1,furnished:'none',balcony:false,yard:true}));
+  // 5. Mei shared their Passport with the agency, which opened it once.
+  const passports=new PassportService(pg,base),sent=await passports.share(mei as any,{recipient:'Bright Homes',purpose:'Choosing a tenant for a new home',sections:['identity','history','reviews'],days:14});await passports.open(agency.id,sent.id,{token:new URL(sent.link!).hash.slice(1),accept:true});
   console.log('Added the demo account: Mei (tenant), Farid (landlord) and Bright Homes (property agency). All people, homes and money are fictional.');
  }
 }finally{await pg.close()}

@@ -66,7 +66,7 @@ export default function RoleDashboard({reviewCount,repairCount,role,properties,t
       <Tile title="Agreements" value={shared.length} detail="Confirmed tenancies with private documents" onClick={()=>navigate('Agreements')}/>
       <Tile title="Reviews about you" value={reviewCount} detail="Published, from completed rentals only" onClick={()=>navigate('Reviews')}/>
       <Tile title="Completed rentals" value={inPhase('completed').length} detail="Confirmed as finished by both people" onClick={()=>navigate('Tenancies')}/>
-      <Tile title="Rental Trust Passport" value="—" detail="No rental history has been shared"/>
+      <Tile title="Rental Trust Passport" value="Yours" detail="See your record and choose who can read it" onClick={()=>navigate('Passport')}/>
     </div>
   </section>;
 

@@ -6,6 +6,7 @@ import {StampingService} from '../server/stamping';
 import {HandoverService} from '../server/handover';
 import {HomeRecordService} from '../server/home-record';
 import {RepairService} from '../server/repairs';
+import {PassportService} from '../server/passport';
 import {RenewalService} from '../server/renewals';
 import {PaymentService} from '../server/payments';
 import {JudgeService} from '../server/judge';
@@ -92,6 +93,8 @@ try{
   // The same report sent twice makes one repair, and two people answering at once leave one clear state.
   const fix=new RepairService(db.pg,()=>'2027-01-10'),leak={kind:'water',area:'Kitchen',item:'Sink pipe',urgency:'soon',description:'Water drips under the sink.',photos:[(await picture(40)).imageBase64]},sent=await Promise.allSettled([1,2,3].map(()=>fix.report(t.tenant,t.id,leak)));assert.equal(kept(sent),1);const rid=(await fix.view('m',t.id)).repairs[0].id;
   await fix.act('m',rid,{do:'offer',visitOn:'2027-01-12',visitTime:'morning',payer:'landlord',cost:100,note:''});assert.equal(kept(await Promise.allSettled([fix.act(t.tenant,rid,{do:'agree'}),fix.act('m',rid,{do:'decline',note:'No longer possible'})])),1);
+  // Two people opening one Passport link at once: only one becomes its reader.
+  const passport=new PassportService(db.pg,'http://localhost:5199'),link=await passport.share({id:t.tenant,email:'x@example.invalid'},{recipient:'One reader',purpose:'A rental decision',sections:['history'],days:14}),secret=new URL(link.link!).hash.slice(1),others:{id:string}[]=(await db.pg.query('SELECT id FROM auth_user WHERE id<>$1 ORDER BY id LIMIT 3',[t.tenant])).rows;assert.equal(kept(await Promise.allSettled(others.map(o=>passport.open(o.id,link.id,{token:secret,accept:true})))),1);
   const offer=await renewals.view('m',t.id),r=await renewals.propose('m',t.id,{endDate:offer.suggestedEnd,rent:2100}),yes=await Promise.all([1,2,3].map(()=>renewals.respond(t.tenant,r.id,{decision:'accept'})));assert.equal(new Set(yes.map(x=>x.tenancyId)).size,1);
   await db.pg.query("UPDATE tenancies SET status='completed',closed_at='2027-06-01T04:00:00Z' WHERE id=$1",[t.id]);const c=await judge.open('m',t.id,{topic:'rent',item:'Unpaid rent',amount:500,statement:'Several months were not paid.'});await judge.answer(t.tenant,c.id,{answer:'disagree',text:'I believe it was paid.'});
   await Promise.all([judge.respond('m',c.id,{response:'accept'}),judge.respond(t.tenant,c.id,{response:'accept'})]);assert.equal((await db.pg.query('SELECT final_minor FROM judge_cases WHERE id=$1',[c.id])).rows[0].final_minor,50000);
@@ -99,7 +102,7 @@ try{
  }
  await db.pg.close();db=undefined;
  db=await openPostgres(scoped.toString());assert.equal((await db.pg.query('SELECT * FROM tenancies')).rows.length,39);
- console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews, slips, deposits, case answers, signatures, stamping requests, renewals, deposit moves, home records and repairs, and reconnection passed.');
+ console.log('Standard PostgreSQL migrations, dual roles, invitation acceptance, simultaneous email confirmation, simultaneous tenancy acceptance, competing requests, simultaneous reviews, slips, deposits, case answers, signatures, stamping requests, renewals, deposit moves, home records, repairs and Passport links, and reconnection passed.');
 }finally{
  if(db)await db.pg.close();
  // Only the randomized schema created above is removed; never the supplied database or pre-existing schemas.
