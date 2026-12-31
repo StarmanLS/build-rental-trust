@@ -19,6 +19,7 @@ import {addDays,addMonths} from '../server/money-rules';
 import {PaymentService} from '../server/payments';
 import {topics} from '../server/review-questions';
 import {ReviewService} from '../server/reviews';
+import {RepairService} from '../server/repairs';
 import type {Reading} from '../server/slip-reader';
 import {exampleSlipSVG} from '../server/whatsapp';
 if(process.env.NODE_ENV==='production')throw new Error('The demo account is for the local preview only.');
@@ -72,6 +73,11 @@ try{
   for(let i=0;i<9;i++)await rent(a,addMonths(s1,i),1800,i===4?6:i%2);await rent(a,addMonths(s1,9),1800,3,{text:'Recipient name not clear'});
   await say(mei,a,'The water heater stopped working this morning.',20);await say(farid,a,'Sorry about that. My plumber can come on Saturday.',20);await say(mei,a,'He did not come, so I paid someone else. I kept the receipt.',12);await say(mei,a,'Can I use my deposit to pay the last two months of rent?',2);
   now=real;const repair=await judge.open(mei.id,a,{topic:'repair',item:'Water heater',amount:320,statement:'I paid a plumber after the first visit was missed.'});reading={amount:28000};await judge.addFile(mei.id,repair.id,await picture(quote('Example Plumbing: receipt','Water heater repair',280)));reading={};await judge.answer(farid.id,repair.id,{answer:'disagree',text:'I would have sent my own plumber the week after.'});
+
+  // Repairs: one fixed and confirmed, one waiting for Mei to check the plan.
+  const repairs=new RepairService(pg,clock),shot=async(place:string,damage=false)=>(await roomPhoto(place,3,damage)).toString('base64');
+  now=addDays(real,-40);const lamp=await repairs.report(mei.id,a,{kind:'electric',area:'Bedroom',item:'Ceiling light',urgency:'routine',description:'The light flickers and then goes off.',photos:[await shot('light',true)]});await repairs.act(farid.id,lamp.id,{do:'offer',visitOn:addDays(real,-37),visitTime:'evening',payer:'landlord',cost:60,note:''});await repairs.act(mei.id,lamp.id,{do:'agree'});now=addDays(real,-37);await repairs.act(farid.id,lamp.id,{do:'done',note:'New lamp holder fitted.',photos:[await shot('light')]});await repairs.act(mei.id,lamp.id,{do:'confirm'});
+  now=addDays(real,-1);const sink=await repairs.report(mei.id,a,{kind:'water',area:'Kitchen',item:'Sink pipe',urgency:'soon',description:'Water drips under the sink when the tap is open.',photos:[await shot('sink',true)]});await repairs.act(farid.id,sink.id,{do:'offer',visitOn:addDays(real,2),visitTime:'morning',payer:'landlord',cost:180,note:'My plumber will bring the parts.'});now=real;
 
   // Farid offers another year. Mei can accept, and the deposit moves across.
   await new RenewalService(pg,clock).propose(farid.id,a,{endDate:addDays(addMonths(s1,24),-1),rent:1850,note:'Happy for you to stay another year.'});

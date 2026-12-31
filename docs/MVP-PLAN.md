@@ -16,7 +16,7 @@ The percentage in each update is finished items divided by all items. An item co
 | 10 | Renewals and agreed changes | Done |
 | 11 | Photos of each area at move-in and move-out, from a template | Done |
 | 12 | Colour and look, reviewed on the main screens | Done |
-| 13 | Repairs: report, respond, fix, confirm | To do |
+| 13 | Repairs: report, respond, fix, confirm | Done |
 | 14 | Rental Passport and controlled sharing | To do |
 | 15 | One full run, from new home to passport, checked as every person | To do |
 | 16 | MVP proposal for next week | To do |

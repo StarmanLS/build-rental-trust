@@ -11,9 +11,9 @@ const text=(e:unknown)=>e instanceof Error?e.message:'Please try again';
 export const sharedTenancies=(rows:any[])=>rows.filter(t=>['mutually_confirmed','ending','completed'].includes(t.status)||t.shared);
 
 /** Phone photos are often larger than the 2 MB limit, so the browser makes them smaller first. */
-export async function toPicture(file:Blob){
+export async function toPicture(file:Blob,size=2000){
  let out=file;
- try{const b=await createImageBitmap(file),k=Math.min(1,2000/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d')!;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);out=await new Promise<Blob>((ok,no)=>c.toBlob(x=>x?ok(x):no(Error()),'image/jpeg',.9))}catch{throw new Error('This file could not be opened. Use a JPG or PNG picture, or a screenshot of the slip.')}
+ try{const b=await createImageBitmap(file),k=Math.min(1,size/Math.max(b.width,b.height)),c=document.createElement('canvas');c.width=Math.round(b.width*k);c.height=Math.round(b.height*k);const g=c.getContext('2d')!;g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(b,0,0,c.width,c.height);out=await new Promise<Blob>((ok,no)=>c.toBlob(x=>x?ok(x):no(Error()),'image/jpeg',.9))}catch{throw new Error('This file could not be opened. Use a JPG or PNG picture, or a screenshot of the slip.')}
  return await new Promise<string>((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=()=>no(new Error('This file could not be read'));r.readAsDataURL(out)});
 }
 /** Loads one page of records and keeps errors and notices in one place. */
@@ -96,7 +96,7 @@ function CaseFiles({id,count,api}:{id:string,count:number,api:Api}){
  return rows.length?<div className="case-files">{rows.map((f,i)=><a key={f.id} href={`/api/v1/judge-files/${f.id}/picture`} target="_blank" rel="noreferrer"><img src={`/api/v1/judge-files/${f.id}/picture`} alt={`Picture ${i+1}`} loading="lazy"/><small>{f.amount?`Price read: ${rm(f.amount)}`:'No price read'}</small></a>)}</div>:null;
 }
 /** The same place at move-in and at move-out, side by side. */
-export const PhotoStrip=({photos,name}:{photos:any[],name:string})=><div className="photo-strip">{photos.map((x,i)=><a key={x.id} href={`/api/v1/handover-photos/${x.id}/picture`} target="_blank" rel="noreferrer"><img loading="lazy" src={`/api/v1/handover-photos/${x.id}/picture`} alt={`${name}, photo ${i+1}`}/><small>{day(x.at)}, {new Date(x.at).toLocaleTimeString('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit'})}</small></a>)}</div>;
+export const PhotoStrip=({photos,name,src='handover-photos'}:{photos:any[],name:string,src?:string})=><div className="photo-strip">{photos.map((x,i)=><a key={x.id} href={`/api/v1/${src}/${x.id}/picture`} target="_blank" rel="noreferrer"><img loading="lazy" src={`/api/v1/${src}/${x.id}/picture`} alt={`${name}, photo ${i+1}`}/><small>{day(x.at)}, {new Date(x.at).toLocaleTimeString('en-MY',{timeZone:'Asia/Kuala_Lumpur',hour:'2-digit',minute:'2-digit'})}</small></a>)}</div>;
 const BeforeAfter=({photos}:{photos:any})=>photos&&<div className="photo-pair">{([['before','At move-in'],['after','At move-out']] as const).map(([k,t])=><div key={k}><strong>{t}</strong>{photos[k].length?<PhotoStrip photos={photos[k]} name={t}/>:<p className="muted">No photo</p>}</div>)}</div>;
 function CaseCard({c,busy,run,api}:{c:any,busy:boolean,run:any,api:Api}){
  const [open,setOpen]=useState(false),[label,tone]=caseState(c),live=['open','finding'].includes(c.status);

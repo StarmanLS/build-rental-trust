@@ -102,7 +102,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-04-016 | Complete applicable stamping. | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Prepared MyTax answers; practice agent only; local synthetic data only |
 | MB-04-017 | Perform property handover. | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
 | MB-04-018 | Track rent payments. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Monthly schedule, slips and landlord confirmation; local synthetic data only |
-| MB-04-019 | Manage maintenance. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-04-019 | Manage maintenance. | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-04-020 | Record rental events. | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-04-021 | Resolve disputes. | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Case, answer, suggested outcome, person review; local synthetic data only |
 | MB-04-022 | Complete move-out inspection. | PARTIAL | PARTIAL | docs/reports/stage-7/REPORT.md; local fictional data only; photos, not videos |
@@ -234,7 +234,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-11-033 | Property condition | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
 | MB-11-034 | Listing accuracy | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
 | MB-11-035 | Facilities | PARTIAL | PARTIAL | docs/reports/stage-3/REPORT.md; Review topic; local synthetic data only |
-| MB-11-036 | Maintenance history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-11-036 | Maintenance history | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-12 | Full section contract, including all prose constraints; see source lines 533–568 | NOT STARTED | NOT STARTED | Planning pack only; no completion evidence; Plan/design only; no rental implementation or software tests |
 | MB-12-001 | Identity verification status | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-12-002 | Number of verified tenancies | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -356,10 +356,10 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-18-007 | Review requests | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-18-008 | Assign work | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-18-009 | Request quotations | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-18-010 | Approve repairs | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-18-010 | Approve repairs | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-18-011 | Track costs | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-18-012 | Record completion | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-18-013 | Upload repair evidence | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-18-013 | Upload repair evidence | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-18-014 | Close requests | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-18-015 | New | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-18-016 | Acknowledged | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -379,7 +379,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-19-005 | Meter readings | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-19-006 | Missing items | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
 | MB-19-007 | Damage reports | PARTIAL | PARTIAL | ../../rental-trust-app/docs/reports/0001/DEVELOPMENT-REPORT.md; Synthetic handover/reporting slice only; full source requirement acceptance remains incomplete |
-| MB-19-008 | Maintenance history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-19-008 | Maintenance history | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-19-009 | Utility balances | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-19-010 | Deposit calculations | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Fixed rules and four interest shares; local synthetic data only |
 | MB-19-011 | Proposed deductions | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -391,7 +391,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-20-001 | Deposit deductions | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Only by an accepted or decided case; local synthetic data only |
 | MB-20-002 | Property damage | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-003 | Rent payments | PARTIAL | PARTIAL | docs/reports/stage-4/REPORT.md; Slips and months; local synthetic data only |
-| MB-20-004 | Maintenance | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-20-004 | Maintenance | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-20-005 | Keys | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-006 | Access cards | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-007 | Utilities | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -402,7 +402,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-20-012 | Agreement versions | PARTIAL | PARTIAL | docs/reports/stage-5/REPORT.md; Each version kept; local synthetic data only |
 | MB-20-013 | Handover records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-014 | Payment records | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-20-015 | Maintenance history | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-20-015 | Maintenance history | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-20-016 | Photos | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-017 | Videos | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-20-018 | Relevant communication | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
@@ -536,7 +536,7 @@ Historical register text and earlier machine snapshots remain preserved in `docs
 | MB-26-019 | Condition reports | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-020 | Rental payments | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-021 | Payment verifications | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
-| MB-26-022 | Maintenance requests | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
+| MB-26-022 | Maintenance requests | PARTIAL | PARTIAL | docs/reports/stage-9/REPORT.md; local synthetic data only |
 | MB-26-023 | Maintenance updates | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-024 | Move-out inspections | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |
 | MB-26-025 | Deposit settlements | NOT STARTED | NOT STARTED | None; source requirement retained; Not implemented/verified independently |

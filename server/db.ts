@@ -12,7 +12,7 @@ export async function migrate(pg:DatabasePort){
  await pg.exec('CREATE TABLE IF NOT EXISTS migrations (version integer PRIMARY KEY, applied_at timestamptz DEFAULT now())');
  // Additive metadata for the first local migration, already applied before file extraction.
  await pg.exec('ALTER TABLE migrations ADD COLUMN IF NOT EXISTS checksum text');
- for(const [version,file] of [[1,'001-foundation.sql'],[2,'002-role-onboarding.sql'],[3,'003-agent-viewings.sql'],[4,'004-tenancy-evidence.sql'],[5,'005-handovers.sql'],[6,'006-property-listings.sql'],[7,'007-property-verification-photos.sql'],[8,'008-document-reviewed-photo-history.sql'],[9,'009-identity-sign-in.sql'],[10,'010-trust-gates-lifecycle.sql'],[11,'011-two-way-reviews.sql'],[12,'012-chat-payments-deposits.sql'],[13,'013-agreements-stamping.sql'],[14,'014-renewals-changes.sql'],[15,'015-area-photos.sql']] as const){
+ for(const [version,file] of [[1,'001-foundation.sql'],[2,'002-role-onboarding.sql'],[3,'003-agent-viewings.sql'],[4,'004-tenancy-evidence.sql'],[5,'005-handovers.sql'],[6,'006-property-listings.sql'],[7,'007-property-verification-photos.sql'],[8,'008-document-reviewed-photo-history.sql'],[9,'009-identity-sign-in.sql'],[10,'010-trust-gates-lifecycle.sql'],[11,'011-two-way-reviews.sql'],[12,'012-chat-payments-deposits.sql'],[13,'013-agreements-stamping.sql'],[14,'014-renewals-changes.sql'],[15,'015-area-photos.sql'],[16,'016-repairs.sql']] as const){
   const sql=await readFile(new URL(`../db/migrations/${file}`,import.meta.url),'utf8');
   const digest=createHash('sha256').update(sql).digest('hex');
   await pg.transaction(async tx=>{
