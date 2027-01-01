@@ -37,6 +37,7 @@ January 2027. Read from web searches, not from the laws themselves. Many Malaysi
 - **Service charge and service tax** as their own lines on each payment.
 - **Renovation deposit**, kept apart from the security deposit.
 - **Vendor jobs:** a landlord posts work with photos, vendors send private offers, the landlord accepts one. Only that vendor sees the address. Payment goes straight to the vendor.
+- **Vendor registrations and repeat jobs.** See `VENDORS-15.md`.
 
 ## To confirm with a lawyer or tax agent
 
@@ -46,7 +47,7 @@ January 2027. Read from web searches, not from the laws themselves. Many Malaysi
 
 ## Next, in this order
 
-1. Checks on a vendor's SSM, CIDB and Energy Commission registration.
-2. Repeat jobs, such as an aircon service every six months.
-3. A share of sales as rent, for shops in malls.
-4. e-Invoice details, once a tax agent confirms who must issue one.
+1. A share of sales as rent, for shops in malls.
+2. Help when a landlord and a vendor disagree.
+3. e-Invoice details, once a tax agent confirms who must issue one.
+4. Automatic register checks, if SSM, CIDB or the Energy Commission offer a service we may use.

@@ -1,0 +1,27 @@
+// Registrations a vendor states, the landlord's own look-up, and a job that comes round again.
+// Needs the preview on a fresh PostgreSQL database with sample:demo for each width, then DATABASE_URL=... WIDTH=1280 npx tsx scripts/stage-23-browser.ts
+import {strict as assert} from 'node:assert';
+import {mkdir} from 'node:fs/promises';
+import {join,resolve} from 'node:path';
+import {chromium,type Page} from 'playwright';
+import {launchOptions,testSignIn} from './browser-sign-in';
+const origin='http://localhost:5199',out=resolve(process.env.EVIDENCE_DIR||'docs/evidence/stage-23'),width=Number(process.env.WIDTH||1280);await mkdir(out,{recursive:true});
+const browser=await chromium.launch(launchOptions),problems:string[]=[];let n=0;const title='Repaint the living room',photo=resolve('scripts/demo-photos/vista-mutiara.jpg'),date=(days:number)=>new Date(Date.now()+days*864e5).toISOString().slice(0,10);
+const shot=async(page:Page,name:string)=>{assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),`${name}: wider than the screen`);await page.screenshot({path:join(out,`${width}-${++n}-${name}.png`),fullPage:true})};
+async function open(name:string,role:RegExp){
+ const page=await (await browser.newContext({viewport:{width,height:900}})).newPage();page.setDefaultTimeout(12000);page.on('pageerror',e=>problems.push(e.message));page.on('response',r=>{if(r.status()>=500)problems.push(`${r.status()} ${r.url()}`)});await testSignIn(page,origin,name);
+ const nav=page.getByRole('navigation',{name:'Workspace navigation'}),pick=page.getByRole('button',{name:role}).first(),setup=page.getByRole('button',{name:/Continue to/});await pick.or(nav).first().waitFor();if(await pick.isVisible())await pick.click();await setup.or(nav).first().waitFor();if(await setup.isVisible())await setup.click();await nav.waitFor();return {page,tab:(t:string)=>nav.getByRole('button',{name:t,exact:true}).click(),card:page.getByRole('article',{name:title})};
+}
+try{
+ const [L,V]=await Promise.all([open('Farid',/I’m a landlord/),open('Seri Bersih',/I’m a vendor/)]);
+ await V.page.getByText('A registration ends soon').waitFor();await V.tab('My business');await V.page.getByRole('button',{name:'Painting and building work'}).click();await V.page.getByRole('button',{name:'Save'}).click();await V.page.getByText(/^Saved/).waitFor();
+ await L.page.getByText('Book this job again').first().waitFor();await L.tab('Services');const aircon=L.page.getByRole('article',{name:'Service three air conditioners'});await aircon.waitFor();await L.page.waitForLoadState('networkidle');await shot(L.page,'job-due');await aircon.getByRole('button',{name:'Book again'}).click();await L.page.getByLabel('Who should see it?').waitFor();assert.equal(await L.page.getByLabel('Who should see it?').inputValue(),'same');await shot(L.page,'book-again');
+ await L.page.getByLabel('Needed by').fill(date(12));await L.page.getByRole('button',{name:'Post the job'}).click();await L.page.getByText('Waiting for Ravi Aircon.').waitFor();await L.page.getByRole('button',{name:'Ask other vendors too'}).click();await aircon.first().getByText('No offers yet.').waitFor();
+ await L.page.getByRole('button',{name:'Post a job'}).click();await L.page.getByRole('button',{name:'Painting and building work'}).click();await L.page.getByLabel('Property').selectOption({label:'Vista Mutiara 8-2'});await L.page.getByLabel('Needed by').fill(date(20));await L.page.getByLabel('Short name').fill(title);await L.page.getByLabel('What is the work?').fill('Two coats on four walls.');await L.page.getByLabel(/^Photos, up to 3/).setInputFiles(photo);await L.page.getByRole('button',{name:'Post the job'}).click();await L.card.waitFor();
+ await V.tab('Find work');await V.card.getByRole('button',{name:'Send an offer'}).click();await V.card.getByLabel('Your price (RM)').fill('900');await V.card.getByLabel('You can start on').fill(date(6));await V.card.getByRole('button',{name:'Send',exact:true}).click();await V.card.waitFor({state:'detached'});
+ await L.tab('Overview');await L.tab('Services');await L.card.getByText('No CIDB registration stated.').waitFor();await L.card.getByRole('button',{name:'Accept'}).click();await L.card.getByRole('button',{name:'Accept anyway'}).waitFor();
+ await V.tab('My business');await V.page.getByLabel('SSM number (optional)').fill('202301000001');await V.page.getByLabel('CIDB number').fill('0120270101-1234');await V.page.getByLabel('Valid until').first().fill(date(400));await shot(V.page,'my-business');await V.page.getByRole('button',{name:'Save'}).click();await V.page.getByText(/^Saved/).waitFor();
+ await L.tab('Overview');await L.tab('Services');await L.card.waitFor();assert.equal(await L.card.getByText('No CIDB registration stated.').count(),0);await L.card.getByText('Registrations they gave').click();await L.card.getByRole('button',{name:'I found it'}).last().click();await L.card.getByText(/You found it on/).waitFor();await shot(L.page,'look-up');assert.match(await L.card.innerText(),/Not checked/);
+ await L.card.getByRole('button',{name:'Accept'}).click();await L.card.getByText('Work agreed').waitFor();
+ assert.deepEqual(problems,[]);console.log(`Stage 23 screens passed at ${width}px with ${n} screenshots.`);
+}catch(e){console.error(e,problems);await Promise.all(browser.contexts().map((c,i)=>c.pages()[0]?.screenshot({path:join(process.env.FAILURE_DIR||out,`fail-${width}-${i}.png`)}).catch(()=>{})));process.exitCode=1}finally{await browser.close()}

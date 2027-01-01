@@ -93,9 +93,10 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(req.path==='/jobs'&&req.method==='POST')return res.status(201).json(await jobs.post(user.id,req.body));
  if(req.path==='/vendor'&&req.method==='GET')return res.json(await jobs.work(user.id));
  if(req.path==='/vendor'&&req.method==='POST')return res.json(await jobs.saveProfile(user.id,req.body));
- const jm=req.path.match(/^\/(jobs|job-photos)\/([^/]+)\/(offer|act|picture)$/);
+ const jm=req.path.match(/^\/(jobs|job-photos)\/([^/]+)\/(offer|act|lookup|picture)$/);
  if(jm){const [,on,jid,action]=jm,call=req.method+' '+on+'/'+action;
   if(call==='POST jobs/offer')return res.status(201).json(await jobs.offer(user.id,jid,req.body));
+  if(call==='POST jobs/lookup')return res.json(await jobs.lookup(user.id,jid,req.body));
   if(call==='POST jobs/act')return res.json(await jobs.act(user.id,jid,req.body));
   if(call==='GET job-photos/picture'){res.setHeader('Content-Type','image/jpeg');return res.send(await jobs.photo(user.id,jid))}}
  const nm=req.path.match(/^\/(tenancies|slips|judge-cases|judge-files|agreements|renewals|agreement-changes)\/([^/]+)\/(agreement|agreement-check|sign|change|pdf|stamping|stamp-record|stamp-quote|stamp-send|stamp-refresh|stamp-practice-pay|stamp-picture|journey|move-list|offer|offer-remove|offer\.pdf|direct-deposits|chat|judge-cases|payments|slips|rent-account|whatsapp-code|whatsapp|example-slip|deposit|deposit-answer|deposit-pay-in|deposit-return|answer|picture|files|response|decision|renewal|agreement-changes)$/);

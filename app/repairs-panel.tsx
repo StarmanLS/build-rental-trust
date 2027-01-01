@@ -9,7 +9,7 @@ const state=(x:any,side:string):[string,string]=>({reported:side==='landlord'?['
 const said:Record<string,string>={report:'Reported',offer:'Planned a visit',agree:'Agreed to the visit',change:'Asked for another plan',decline:'Declined',done:'Said it is finished',confirm:'Confirmed it is fixed',not_fixed:'Said it is not fixed',withdraw:'Withdrew the report'};
 const planText=(p:any)=>`${day(p.visitOn)}, ${visitTimes[p.visitTime].toLowerCase()}. The ${p.payer} pays${p.cost===null?'. The price is not known yet':`, about ${rm(p.cost)}`}.`;
 const pictures=async(f:FormData)=>Promise.all((f.getAll('photos') as File[]).filter(x=>x.size).slice(0,3).map(x=>toPicture(x,1400)));
-export type JobDraft={propertyId:string,repairId:string,kind:string,title:string,description:string};
+export type JobDraft={propertyId:string,repairId?:string,againOf?:string,vendor?:string,wantedBy?:string,repeat?:number,kind:string,title:string,description:string};
 export default function RepairsPanel(p:Props&{askVendors?:(d:JobDraft)=>void}){
  const {rows,id,pick}=usePicked(p),r=useRecords(id?`/tenancies/${id}/repairs`:null,p.api,p.onChange),d=r.data,[adding,setAdding]=useState(''),[old,setOld]=useState(false);
  if(!rows.length)return <NoTenancy what="Repairs"/>;
