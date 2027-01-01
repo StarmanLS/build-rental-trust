@@ -46,6 +46,13 @@ test('rent months follow the start day, short months and part months',()=>{
  assert.deepEqual(m.map(x=>[x.due,x.amount,x.state,x.daysLate]),[['2026-01-01',310000,'paid',2],['2026-02-01',310000,'part',9],['2026-03-01',150000,'upcoming',0]]);assert.equal(rentOwed(m,'2026-02-10'),210000);
  assert.equal(interest(300000,1,'2026-01-01','2027-01-01'),3000);
 });
+test('rent can be paid every 2, 3, 6 or 12 months, and each payment covers its own range',()=>{
+ const sum=(m:{amount:number}[])=>m.reduce((n,x)=>n+x.amount,0),q=rentMonths('2026-01-01','2026-12-31',180000,[{amount:540000,paidOn:'2026-01-16'}],'2026-04-03',3);
+ assert.deepEqual(q.map(x=>[x.due,x.ends,x.amount,x.state,x.daysLate]),[['2026-01-01','2026-03-31',540000,'paid',15],['2026-04-01','2026-06-30',540000,'overdue',2],['2026-07-01','2026-09-30',540000,'upcoming',0],['2026-10-01','2026-12-31',540000,'upcoming',0]]);
+ assert.equal(rentOwed(q,'2026-04-03'),540000);
+ for(const every of [1,2,3,6,12])assert.equal(sum(rentMonths('2026-01-31','2027-03-15',180000,[],'2026-01-31',every)),sum(rentMonths('2026-01-31','2027-03-15',180000,[],'2026-01-31')),`${every}`);
+ assert.deepEqual(rentMonths('2026-01-31','2026-07-30',100000,[],'2026-01-31',2).map(x=>[x.due,x.ends]),[['2026-01-31','2026-03-30'],['2026-03-31','2026-05-30'],['2026-05-31','2026-07-30']]);
+});
 test('slip text is read in Malaysian and bank formats, and unclear text is left empty',()=>{
  assert.deepEqual(parseSlip('Transfer successful\nAmount: RM 1,500.00\nDate 05/01/2026\nReference No: MBB12345678'),{amount:150000,paidOn:'2026-01-05',reference:'MBB12345678',failed:false});
  assert.deepEqual(parseSlip('Jumlah\nRM850.50\n3 Ogos 2026\nRujukan 9988776655'),{amount:85050,paidOn:'2026-08-03',reference:'9988776655',failed:false});

@@ -23,7 +23,7 @@ export class WhatsAppService{
    const l=(await tx.query('SELECT l.tenancy_id,l.user_id,p.label FROM whatsapp_links l JOIN tenancies t ON t.id=l.tenancy_id JOIN properties p ON p.id=t.property_id WHERE l.code=$1 AND l.phone IS NULL AND l.code_expires_at>now() FOR UPDATE OF l',[code])).rows[0];
    if(!l)return {reply:'That code has expired or was already used. Open Payments in Rental Trust to get a new one.'};
    await tx.query('UPDATE whatsapp_links SET phone=NULL,linked_at=NULL WHERE phone=$1',[m.phone]);await tx.query('UPDATE whatsapp_links SET phone=$1,linked_at=now() WHERE tenancy_id=$2 AND user_id=$3',[m.phone,l.tenancy_id,l.user_id]);
-   return {reply:`This phone is now linked to ${l.label}. Send a picture of your payment slip here each month.`};
+   return {reply:`This phone is now linked to ${l.label}. Send a picture of your payment slip here each time you pay rent.`};
   });
   const link=(await this.db.query('SELECT tenancy_id,user_id FROM whatsapp_links WHERE phone=$1',[m.phone])).rows[0];
   // After a renewal the same phone keeps working: once every month of one period is paid, slips count for the next.
@@ -31,7 +31,7 @@ export class WhatsAppService{
   if(!link)return {reply:'This phone is not linked yet. Open Payments in Rental Trust, copy your code and send it here once.'};
   if(!m.image){
    const v=await this.payments.view(link.user_id,link.tenancy_id),next=v.months.find(x=>x.state!=='paid');
-   return {reply:`${v.label}\n${v.owed?`Rent to pay now: ${ringgit(v.owed)}.`:'No rent is overdue.'}${next?`\nNext unpaid month: ${day(next.due)}, ${ringgit(next.amount-next.paid)}.`:''}\nTo record a payment, send a picture of the slip.`};
+   return {reply:`${v.label}\n${v.owed?`Rent to pay now: ${ringgit(v.owed)}.`:'No rent is overdue.'}${next?`\nNext unpaid rent: ${day(next.due)}${v.every>1?` to ${day(next.ends)}`:''}, ${ringgit(next.amount-next.paid)}.`:''}\nTo record a payment, send a picture of the slip.`};
   }
   try{
    const s=await this.payments.submit(link.user_id,link.tenancy_id,{imageBase64:await m.image()},'whatsapp');

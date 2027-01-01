@@ -10,6 +10,7 @@ import {businessKinds,choices,defaults,monthsIn,problems,ranges,startWith,useOf,
 import {DepositService} from '../server/deposits';
 import {homeTemplate} from '../server/home-template';
 import {JudgeService} from '../server/judge';
+import {PaymentService} from '../server/payments';
 let db:Awaited<ReturnType<typeof openDatabase>>,svc:RentalService,n=0;const at=()=>'2027-01-05',agr=()=>new AgreementService(db.pg,at);
 const T={id:'tenant',email:'tenant@example.invalid',emailVerified:true},F:Facts={landlord:'Aina',tenant:'Daniel',owner:'',label:'Seri Maya A-1',address:'1 Jalan Contoh, Ipoh',kind:'Condominium',start:'2027-01-01',last:'2028-12-31',rent:150000,payee:'',deposit:null};
 const all=(f:Partial<Facts>,o:Partial<Options>)=>writeAgreement({...F,...f},{...defaults,...o}).clauses.map(c=>`${c.title}: ${c.text.join(' ')}`).join('\n');
@@ -29,6 +30,15 @@ test('a home and a business get their own terms',()=>{
  const home=all({},{}),shop=all({kind:'Shop lot'},{businessUse:'Café with takeaway.',tenantCompany:'Contoh Sdn Bhd',tenantCompanyNo:'202701000001',fitOutWeeks:4});
  assert.ok(home.includes('Living in the home')&&!/licence|service tax|liability/i.test(home));assert.ok(!/Pets|Smoking/.test(shop));
  for(const x of ['only for: Café with takeaway.','Contoh Sdn Bhd (company no. 202701000001), represented by Daniel','4 December 2026','service tax','public liability insurance','back as they were'])assert.ok(shop.includes(x),x);
+});
+test('the signed agreement decides how often rent is paid',async()=>{
+ const pay=new PaymentService(db.pg,at),tid=await tenancy();assert.match(all({},{payEvery:'3'}),/RM 1,500\.00 a month, paid 3 months at a time: RM 4,500\.00 in advance on 1 January 2027.*already paid for days after the last day is returned/);assert.match(all({},{payEvery:'12'}),/RM 18,000\.00/);assert.ok(!all({},{}).includes('at a time'));
+ assert.match(problems({...defaults,payEvery:'12'},'home',6)[0],/rent payment/);assert.deepEqual(problems({...defaults,payEvery:'12'},'home',12),[]);
+ await agr().write('landlord',tid,{...defaults,payEvery:'3'});let v=await pay.view('tenant',tid);assert.deepEqual([v.every,v.months.length],[1,24]);
+ await sign(tid);v=await pay.view('tenant',tid);assert.deepEqual([v.every,v.months.length,v.months[0].amount,v.months[0].ends,v.owed],[3,8,450000,'2027-03-31',450000]);
+ const jan=await pay.business('landlord','2027-01'),feb=await pay.business('landlord','2027-02'),row=(b:any)=>b.rows.find((r:any)=>r.tenancyId===tid);assert.equal(row(jan).amount,450000);assert.equal(row(jan).covered,false);
+ assert.equal(row(feb).covered,true);assert.equal(row(feb).due,'2027-01-01');assert.equal(feb.due,feb.rows.filter((r:any)=>!r.covered).reduce((n:number,r:any)=>n+r.amount,0));assert.equal(feb.dueCount,feb.rows.filter((r:any)=>!r.covered).length);
+ const short=await tenancy('Condominium','2027-06-30');await assert.rejects(()=>agr().write('landlord',short,{...defaults,payEvery:'12'}),/rent payment/);
 });
 test('sliders write the number that was chosen, and leaving early follows the choice',()=>{
  assert.match(all({},{lateRate:6,graceDays:5}),/unpaid 5 days after the due date.*interest of 6% a year/);assert.match(all({},{leave:'tenant',minStay:12,noticeMonths:2,exitCap:1}),/After the first 12 months, the tenant can end.*2 months’ written notice.*never more than 1 month’s rent.*The landlord cannot use this notice/);

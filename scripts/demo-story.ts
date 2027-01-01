@@ -39,14 +39,14 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  const picture=async(svg:string)=>({imageBase64:(await sharp(Buffer.from(svg)).png().toBuffer()).toString('base64')});
  const quote=(title:string,item:string,amount:number)=>`<svg xmlns="http://www.w3.org/2000/svg" width="800" height="560" font-family="Arial,Helvetica,DejaVu Sans,sans-serif"><rect width="800" height="560" fill="#fff"/><text x="50" y="80" font-size="34" font-weight="bold" fill="#222">${title}</text><text x="50" y="130" font-size="22" fill="#717171">${paper}</text><text x="50" y="240" font-size="28" fill="#222">${item}</text><text x="50" y="330" font-size="34" font-weight="bold" fill="#222">Total RM ${amount}.00</text></svg>`;
  const places=new PropertyVerificationService(pg),outside=async(actor:string,pid:string,label:string)=>places.uploadPhoto(actor,pid,{filename:'outside.jpg',roomArea:'Outside',syntheticOnly:true,contentBase64:await photo(label)});
- async function home(label:string,start:string,end:string,rent:number,plan:string){
+ async function home(label:string,start:string,end:string,rent:number,plan:string,payEvery:'1'|'3'='1'){
   now=start;const p=await service.createProperty(farid.id,{label,address:buildings[label.replace(/ [\d-]+$/,'')],kind:'Condominium',role:'owner'});await outside(farid.id,p.id,label);const t=await service.createTenancy(farid.id,{propertyId:p.id,startDate:start,endDate:end,rent}),i=await service.invite(farid.id,t.id,{email:mei.email});
   await service.respond(mei as any,i.id,{token:new URL(i.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t.id,{payeeName:'Farid Rahman',last4:'4321'});
-  await deposits.propose(farid.id,t.id,{plan,agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t.id,{accept:true,plan});await deposits.payIn(mei.id,t.id);await agreement(t.id,true);return t.id as string;
+  await deposits.propose(farid.id,t.id,{plan,agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t.id,{accept:true,plan});await deposits.payIn(mei.id,t.id);await agreement(t.id,true,[farid,mei],payEvery);return t.id as string;
  }
  // Written by Farid, signed by both, then stamped by the practice agent unless it is left for the demo.
- async function agreement(tid:string,stamped:boolean,signers=[farid,mei]){
-  await agreements.write(farid.id,tid,defaults);const a=(await agreements.view(farid.id,tid)).agreement!;for(const p of signers)await agreements.sign(p.id,a.id,{fullName:p===farid?'Farid Rahman':'Mei Tan',sha256:a.sha256,agree:true});
+ async function agreement(tid:string,stamped:boolean,signers=[farid,mei],payEvery:'1'|'3'='1'){
+  await agreements.write(farid.id,tid,{...defaults,payEvery});const a=(await agreements.view(farid.id,tid)).agreement!;for(const p of signers)await agreements.sign(p.id,a.id,{fullName:p===farid?'Farid Rahman':'Mei Tan',sha256:a.sha256,agree:true});
   if(stamped){await stamping.send(mei as any,tid,{copies:1,agree:true});await stamping.practicePay(mei.id,tid);await stamping.refresh(mei.id,tid)}
  }
  // A photo record with drawn pictures. The dates are those of the story, so move-in and move-out are a year apart.
@@ -70,7 +70,7 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  // 1. A tenancy near its end: rent mostly paid, a slip to check, and a repair case with a suggested outcome.
  const s1=addMonths(real.slice(0,8)+'01',-10),a=await home('Vista Mutiara 8-2',s1,addDays(addMonths(s1,12),-1),1800,'2+0.5');
  await record(a,farid,'move_in',s1,{'Living room: walls and ceiling':['good','Freshly painted'],'Bathroom: walls and floor':['wear','Old grout'],'Access cards':['2','Blue cards']});
- for(let i=0;i<9;i++)await rent(a,addMonths(s1,i),1800,i===4?6:i%2);await rent(a,addMonths(s1,9),1800,3,{text:'Recipient name not clear'});
+ for(let i=0;i<9;i++)await rent(a,addMonths(s1,i),1800,i===4?6:i===5?15:i===7?4:i%2);await rent(a,addMonths(s1,9),1800,3,{text:'Recipient name not clear'});
  await say(mei,a,'The water heater stopped working this morning.',20);await say(farid,a,'Sorry about that. My plumber can come on Saturday.',20);await say(mei,a,'He did not come, so I paid someone else. I kept the receipt.',12);await say(mei,a,'Can I use my deposit to pay the last two months of rent?',2);
  progress(0.2);
  now=real;const repair=await judge.open(mei.id,a,{topic:'repair',item:'Water heater',amount:320,statement:'I paid a plumber after the first visit was missed.'});reading={amount:28000};await judge.addFile(mei.id,repair.id,await picture(quote('Plumber: receipt','Water heater repair',280)));reading={};await judge.answer(farid.id,repair.id,{answer:'disagree',text:'I would have sent my own plumber the week after.'});
@@ -85,8 +85,8 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  await new RenewalService(pg,clock).propose(farid.id,a,{endDate:addDays(addMonths(s1,24),-1),rent:1850,note:'Happy for you to stay another year.'});
 
  // 2. Just completed: the landlord claims damage from the deposit and the tenant has not answered yet.
- const s2=addMonths(addDays(real,-2),-12),b=await home('Residensi Far East 3-5',s2,addDays(addMonths(s2,12),-1),1500,'1+1');
- await record(b,farid,'move_in',s2,{'Kitchen: cabinets and worktop':['good','Cabinets in good order']});for(let i=0;i<12;i++)await rent(b,addMonths(s2,i),1500,i%3);
+ const s2=addMonths(addDays(real,-2),-12),b=await home('Residensi Far East 3-5',s2,addDays(addMonths(s2,12),-1),1500,'1+1','3');
+ await record(b,farid,'move_in',s2,{'Kitchen: cabinets and worktop':['good','Cabinets in good order']});for(let i=0;i<12;i+=3)await rent(b,addMonths(s2,i),4500,[0,4,0,2][i/3]);
  progress(0.6);
  await record(b,farid,'move_out',addDays(real,-3),{'Living room: walls and ceiling':['wear','Light marks on the wall'],'Kitchen: cabinets and worktop':['damaged','Cabinet door broken']});await finish(b,addDays(real,-2));
  now=addDays(real,-1);const damage=await judge.open(farid.id,b,{topic:'damage',item:'Kitchen: cabinets and worktop',amount:900,statement:'The cabinet door is broken and must be replaced.'});reading={amount:65000};await judge.addFile(farid.id,damage.id,await picture(quote('Carpenter: quotation','Replace one cabinet door',650)));reading={};
@@ -101,7 +101,7 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  progress(0.82);
  // 4. A new home, not moved in yet: Farid has signed the agreement and Mei can read, sign and stamp it.
  now=real;const s4=addDays(real,14),p4=await service.createProperty(farid.id,{label:'Orion Condominium 21-3',address:'Orion Condominium, Kuala Lumpur',kind:'Condominium',role:'owner'});await outside(farid.id,p4.id,'Orion Condominium 21-3');const t4=await service.createTenancy(farid.id,{propertyId:p4.id,startDate:s4,endDate:addDays(addMonths(s4,24),-1),rent:1400}),i4=await service.invite(farid.id,t4.id,{email:mei.email});
- await service.respond(mei as any,i4.id,{token:new URL(i4.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t4.id,{payeeName:'Farid Rahman',last4:'4321'});await deposits.propose(farid.id,t4.id,{plan:'2+0.5',agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t4.id,{accept:true,plan:'2+0.5'});await agreement(t4.id,false,[farid]);
+ await service.respond(mei as any,i4.id,{token:new URL(i4.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t4.id,{payeeName:'Farid Rahman',last4:'4321'});await deposits.propose(farid.id,t4.id,{plan:'2+0.5',agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t4.id,{accept:true,plan:'2+0.5'});await agreement(t4.id,false,[farid],'3');
  await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'apartment',bedrooms:1,bathrooms:1,furnished:'none',balcony:true,yard:false}));
  progress(0.97);
  // Homes to rent, so Mei has places to look at.

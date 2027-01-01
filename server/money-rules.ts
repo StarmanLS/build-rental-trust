@@ -15,15 +15,17 @@ export const interest=(minor:number,percent:number,from:string,to:string)=>Math.
 export const depositAmount=(rentMinor:number,plan:Plan)=>Math.round(rentMinor*plans[plan].months);
 export const ringgit=(minor:number)=>'RM '+(minor/100).toLocaleString('en-MY',{minimumFractionDigits:2,maximumFractionDigits:2});
 export type SlipLine={amount:number,paidOn:string};
-export type Month={starts:string,due:string,amount:number,paid:number,paidOn:string|null,daysLate:number,state:'paid'|'part'|'overdue'|'due'|'upcoming'};
-/** Rent for each month, filled oldest first by the counted payments. A short last month is charged by the day. */
-export function rentMonths(start:string,last:string,rent:number,payments:SlipLine[],today:string):Month[]{
+/** How often rent is paid, in months. The signed agreement decides. */
+export const payEveryWords:Record<number,string>={1:'each month',2:'every 2 months',3:'every 3 months',6:'every 6 months',12:'once a year'};
+export type Month={starts:string,ends:string,due:string,amount:number,paid:number,paidOn:string|null,daysLate:number,state:'paid'|'part'|'overdue'|'due'|'upcoming'};
+/** One payment for each month, or for each group of months when rent is paid less often. Filled oldest first by the counted payments. A short last month is charged by the day. */
+export function rentMonths(start:string,last:string,rent:number,payments:SlipLine[],today:string,every=1):Month[]{
  const months:Month[]=[],queue=[...payments].sort((a,b)=>a.paidOn.localeCompare(b.paidOn)).map(p=>({...p}));
- for(let i=0;i<240;i++){
-  const starts=addMonths(start,i);if(starts>last)break;
-  const next=addMonths(start,i+1),amount=addDays(next,-1)<=last?rent:Math.round(rent*(daysBetween(starts,last)+1)/daysBetween(starts,next));
+ for(let i=0;i<240;i+=every){
+  const starts=addMonths(start,i);if(starts>last)break;let amount=0,ends=starts;
+  for(let k=i;k<i+every;k++){const from=addMonths(start,k),next=addMonths(start,k+1);if(from>last)break;const whole=addDays(next,-1)<=last;ends=whole?addDays(next,-1):last;amount+=whole?rent:Math.round(rent*(daysBetween(from,last)+1)/daysBetween(from,next))}
   let paid=0,paidOn:string|null=null;while(paid<amount&&queue.length){const take=Math.min(amount-paid,queue[0].amount);paid+=take;queue[0].amount-=take;paidOn=queue[0].paidOn;if(!queue[0].amount)queue.shift()}
-  const full=paid>=amount;months.push({starts,due:starts,amount,paid,paidOn:full?paidOn:null,daysLate:full?Math.max(0,daysBetween(starts,paidOn!)):Math.max(0,daysBetween(starts,today)),state:full?'paid':starts<today?paid?'part':'overdue':daysBetween(today,starts)<=DUE_SOON_DAYS?'due':'upcoming'});
+  const full=paid>=amount;months.push({starts,ends,due:starts,amount,paid,paidOn:full?paidOn:null,daysLate:full?Math.max(0,daysBetween(starts,paidOn!)):Math.max(0,daysBetween(starts,today)),state:full?'paid':starts<today?paid?'part':'overdue':daysBetween(today,starts)<=DUE_SOON_DAYS?'due':'upcoming'});
  }
  return months;
 }

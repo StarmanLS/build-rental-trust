@@ -9,10 +9,12 @@ import {partySQL,tenancyFor,uuid,type Tenancy} from './tenancy-access';
 const plain=(s:string)=>s.normalize('NFKC').toLowerCase().replace(/[^\p{L}\p{N}]+/gu,' ').trim();
 const open=['mutually_confirmed','ending'];
 const image=z.object({imageBase64:z.string().min(4).max(2796204)}).strict();
+/** How many months each rent payment covers, from the signed agreement. A renewed tenancy keeps the earlier rhythm until its own agreement is signed. */
+async function payEvery(tx:QueryPort,tid:string){return Number((await tx.query("SELECT a.options->>'payEvery' every FROM agreements a WHERE a.status='signed' AND (a.tenancy_id=$1 OR a.tenancy_id=(SELECT r.tenancy_id FROM renewals r WHERE r.new_tenancy_id=$1 LIMIT 1)) ORDER BY (a.tenancy_id=$1) DESC LIMIT 1",[tid])).rows[0]?.every||1)}
 /** Rent months and what has been paid. Slips count when their details match, or when the landlord says the money arrived. */
 export async function rentFor(tx:QueryPort,t:Pick<Tenancy,'id'|'start'|'last'|'rent'>,today:string){
  const paid=(await tx.query("SELECT amount_minor amount,to_char(paid_on,'YYYY-MM-DD') \"paidOn\" FROM payment_slips WHERE tenancy_id=$1 AND status IN ('matched','received') ORDER BY paid_on,created_at",[t.id])).rows;
- const months=rentMonths(t.start,t.last,t.rent,paid,today);return {months,owed:rentOwed(months,today),paid:paid.reduce((n,p)=>n+p.amount,0)};
+ const every=await payEvery(tx,t.id),months=rentMonths(t.start,t.last,t.rent,paid,today,every);return {every,months,owed:rentOwed(months,today),paid:paid.reduce((n,p)=>n+p.amount,0)};
 }
 export class PaymentService{
  constructor(private db:DatabasePort,private today:()=>string=malaysiaToday,private read:SlipReader=readOnThisComputer){}
@@ -28,19 +30,20 @@ export class PaymentService{
  async business(actor:string,month:string){
   if(!/^20\d\d-(0[1-9]|1[0-2])$/.test(month))throw new DomainError(422,'Choose a month');
   const rows=(await this.db.query(`SELECT t.id FROM tenancies t WHERE t.creator_id=$1 AND t.status IN ('mutually_confirmed','ending','completed') AND EXISTS(SELECT 1 FROM participants m WHERE m.tenancy_id=t.id)`,[actor])).rows,out=[];
-  for(const {id} of rows){const t=await tenancyFor(this.db,actor,id),m=(await rentFor(this.db,t,this.today())).months.find(x=>x.due.startsWith(month));if(m)out.push({tenancyId:id,label:t.label,...m})}
+  for(const {id} of rows){const t=await tenancyFor(this.db,actor,id),{every,months}=await rentFor(this.db,t,this.today()),now=months.find(x=>x.due.startsWith(month)),m=now||(every>1?months.find(x=>x.due<month&&x.ends>=month):undefined);if(m)out.push({tenancyId:id,label:t.label,every,covered:!now,...m})}
+  const due=out.filter(m=>!m.covered);
   const waiting=Number((await this.db.query("SELECT count(*) n FROM payment_slips s JOIN tenancies t ON t.id=s.tenancy_id WHERE t.creator_id=$1 AND s.status='needs_check'",[actor])).rows[0].n);
-  return {month,rows:out,due:out.reduce((n,m)=>n+m.amount,0),received:out.reduce((n,m)=>n+m.paid,0),paidCount:out.filter(m=>m.state==='paid').length,waiting};
+  return {month,rows:out,due:due.reduce((n,m)=>n+m.amount,0),received:due.reduce((n,m)=>n+m.paid,0),paidCount:due.filter(m=>m.state==='paid').length,dueCount:due.length,waiting};
  }
  async saveAccount(actor:string,tid:string,body:unknown){
   const x=z.object({payeeName:z.string().trim().min(3,'Enter the account holder’s name').max(100),last4:z.string().regex(/^\d{4}$/,'Enter the last 4 digits only').or(z.literal('')).default('')}).strict().parse(body);
   return this.db.transaction(async tx=>{const t=await tenancyFor(tx,actor,tid,true);if(t.side!=='landlord')throw new DomainError(403,'Only the landlord can set where rent is paid');
    await tx.query('INSERT INTO rent_accounts(tenancy_id,payee_name,last4) VALUES($1,$2,$3) ON CONFLICT(tenancy_id) DO UPDATE SET payee_name=EXCLUDED.payee_name,last4=EXCLUDED.last4,updated_at=now()',[tid,x.payeeName,x.last4||null]);return {saved:true}});
  }
- private reasons(r:Reading,t:Tenancy,account:any,reused:boolean){
+ private reasons(r:Reading,t:Tenancy,account:any,reused:boolean,every:number){
   const why:string[]=[],text=plain(r.text),today=this.today();
   if(r.failed)why.push('The slip says the transfer is pending or did not go through');
-  if(!r.amount)why.push('The amount could not be read');else if(r.amount>t.rent*3)why.push('The amount is much higher than the rent');
+  if(!r.amount)why.push('The amount could not be read');else if(r.amount>t.rent*Math.max(3,every))why.push('The amount is much higher than the rent');
   if(!r.paidOn)why.push('The payment date could not be read');else if(r.paidOn>today)why.push('The payment date is in the future');else if(r.paidOn<addDays(t.start,-31))why.push('The payment date is before this tenancy');
   if(!r.reference)why.push('The bank reference could not be read');else if(reused)why.push('This bank reference was already used on another slip');
   if(!account)why.push('The landlord has not saved the account that receives rent');
@@ -58,7 +61,7 @@ export class PaymentService{
    const t=await tenancyFor(tx,actor,tid,true);
    if(r.reference)await tx.query('SELECT pg_advisory_xact_lock(hashtext($1))',[r.reference]);
    const reused=!!r.reference&&(await tx.query("SELECT 1 FROM payment_slips WHERE reference=$1 AND status<>'not_received' LIMIT 1",[r.reference])).rows.length>0;
-   const account=(await tx.query('SELECT payee_name,last4 FROM rent_accounts WHERE tenancy_id=$1',[tid])).rows[0],why=this.reasons(r,t,account,reused),status=why.length?'needs_check':'matched',id=randomUUID();
+   const account=(await tx.query('SELECT payee_name,last4 FROM rent_accounts WHERE tenancy_id=$1',[tid])).rows[0],why=this.reasons(r,t,account,reused,await payEvery(tx,tid)),status=why.length?'needs_check':'matched',id=randomUUID();
    const saved=await tx.query('INSERT INTO payment_slips(id,tenancy_id,uploader_id,source,sha256,image_base64,amount_minor,paid_on,reference,status,reasons,read_by) VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) ON CONFLICT(tenancy_id,sha256) DO NOTHING RETURNING id',[id,tid,actor,source,sha,png.toString('base64'),r.amount,r.paidOn,r.reference,status,JSON.stringify(why),r.by]);
    if(!saved.rows.length)throw new DomainError(409,'You have already sent this slip');
    await tx.query('INSERT INTO events(id,tenancy_id,actor_id,action,detail) VALUES($1,$2,$3,$4,$5)',[randomUUID(),tid,actor,'Payment slip added',status==='matched'?'Its details match this tenancy. The landlord can confirm that the money arrived.':'The landlord needs to check it.']);

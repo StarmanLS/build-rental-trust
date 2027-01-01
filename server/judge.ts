@@ -18,7 +18,7 @@ const topicsIn:[string,RegExp,string][]=[
  ['last_rent',asDeposit,'A deposit is not rent. It stays locked until the tenancy is complete, so the last months are still due as usual. This protects both of you: the tenant gets the full amount back when nothing is owed, and the landlord is covered for real damage.'],
  ['damage',w('damag\\w*','broken?','crack\\w*','stain\\w*','rosak\\w*','pecah','retak'),'This sounds like it is about damage. Who said it first does not decide it. The move-in and move-out records do. If you cannot agree, open a case below and add a photo of the quotation.'],
  ['repair',w('repairs?','leak\\w*','bocor','baiki','not working','tak berfungsi','aircond?','plumb\\w*'),'This sounds like a repair. Say what is wrong and since when, here in the chat, so there is a dated record. Keep the receipt if you pay for it.'],
- ['rent',w('overdue','unpaid','late rent','rent is late','owe\\w*','tunggakan','hutang','lambat bayar'),'This sounds like it is about rent. The Payments page shows each month and the slips received, for both of you.']];
+ ['rent',w('overdue','unpaid','late rent','rent is late','owe\\w*','tunggakan','hutang','lambat bayar'),'This sounds like it is about rent. The Payments page shows each rent payment and the slips received, for both of you.']];
 export class JudgeService{
  constructor(private db:DatabasePort,private today:()=>string=malaysiaToday,private read:SlipReader=readOnThisComputer,private explain:Explainer=async()=>null){}
  private event(tx:QueryPort,tid:string,actor:string|null,action:string,detail:string){return tx.query('INSERT INTO events(id,tenancy_id,actor_id,action,detail) VALUES($1,$2,$3,$4,$5)',[randomUUID(),tid,actor,action,detail])}

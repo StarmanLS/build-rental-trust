@@ -45,3 +45,9 @@ LeaseHub, Rentora, make.lease, Letting, MagicDoor, Buildium, AutomatePM, Rezides
 - Several offer wording checked by a lawyer ([Avail](https://avail.com/landlords/rental-lease-agreement)).
 
 **Taken:** a reminder to both people 90 days before the end, until someone makes an offer. **Already here:** offers, answers and a new agreement for the new period. **Still needed:** a lawyer's check of our wording.
+
+## How often rent is paid
+- The agreement asks: every month, 2, 3 or 6 months, or once a year. It counts from the day both people sign. Until then rent shows monthly.
+- Each payment covers a range of dates and is due in advance on its first day. A shorter last period costs less.
+- If the tenancy ends early, rent paid for days after the last day goes back to the tenant, less what the tenant owes.
+- Sources: [Baker McKenzie](https://resourcehub.bakermckenzie.com/en/resources/global-corporate-real-estate-guide/asia-pacific/malaysia/topics/leases) says Malaysian rent is usually monthly in advance, but the contract decides. [Re-Leased](https://help.re-leased.com/hc/en-au/articles/24046926919572) sets a number of months between payments. Only two sources read so far, and a lawyer has not checked the wording.

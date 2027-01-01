@@ -1,6 +1,7 @@
 import {CLAIM_DAYS,addDays,addMonths,plans,ringgit,type Plan} from './money-rules';
 /** Shared by the form and the server, so a choice can never mean two different things. */
 export const choices={
+ payEvery:{1:'Every month',2:'Every 2 months',3:'Every 3 months',6:'Every 6 months',12:'Once a year'},
  furnishing:{none:'Not furnished',partly:'Partly furnished',fully:'Fully furnished'},
  bills:{tenant:'Tenant pays',landlord:'Landlord pays'},
  pets:{no:'Not allowed',ask:'Ask first',yes:'Allowed'},
@@ -31,7 +32,7 @@ export const items={
  business:{aircon:'Air conditioner',counter:'Counter',shelves:'Shelves',desk:'Desks and chairs',partition:'Partitions',signboard:'Signboard',shutter:'Roller shutter',pantry:'Pantry',toilet:'Private toilet',cctv:'CCTV',alarm:'Alarm',lift:'Goods lift'},
 } as const;
 type Pick<K extends keyof typeof choices>=keyof typeof choices[K];
-export type Options={ownerName:string,furnishing:Pick<'furnishing'>,bills:Pick<'bills'>,repairLimit:number,occupants:number,pets:Pick<'pets'>,smoking:Pick<'smoking'>,noticeMonths:number,dutyPayer:Pick<'dutyPayer'>,extra:string,
+export type Options={payEvery:`${Pick<'payEvery'>}`,ownerName:string,furnishing:Pick<'furnishing'>,bills:Pick<'bills'>,repairLimit:number,occupants:number,pets:Pick<'pets'>,smoking:Pick<'smoking'>,noticeMonths:number,dutyPayer:Pick<'dutyPayer'>,extra:string,
  graceDays:number,lateRate:number,visitHours:number,airconMonths:number,guestNights:number,sublet:Pick<'sublet'>,cureDays:number,leave:Pick<'leave'>,minStay:number,exitCap:number,renewal:Pick<'renewal'>,renewNotice:number,rentRise:number,
  landlordCompany:string,tenantCompany:string,tenantCompanyNo:string,businessUse:string,fitOutWeeks:number,licence:Pick<'licence'>,signage:Pick<'signage'>,reinstate:Pick<'reinstate'>,serviceTax:Pick<'serviceTax'>,liability:Pick<'liability'>,
  included:string[],addedItems:string[],keySets:number,parkingBays:number,reportDays:number,urgentHours:number,repairDays:number,viewings:number,quiet:Pick<'quiet'>,homeWork:Pick<'homeWork'>,decorate:Pick<'decorate'>,cleaning:Pick<'cleaning'>,transfer:Pick<'transfer'>,serviceCharge:Pick<'serviceCharge'>,hours:Pick<'hours'>};
@@ -42,7 +43,7 @@ export const ranges={
  keySets:{min:1,max:8,step:1},parkingBays:{min:0,max:8,step:1},reportDays:{min:3,max:30,step:1},urgentHours:{min:24,max:72,step:12},repairDays:{min:7,max:30,step:1},viewings:{min:0,max:3,step:1},
 } as const;
 export type Slider=keyof typeof ranges;
-const common={ownerName:'',furnishing:'partly',bills:'tenant',occupants:4,sublet:'no',dutyPayer:'tenant',extra:'',landlordCompany:'',tenantCompany:'',tenantCompanyNo:'',businessUse:'',fitOutWeeks:0,licence:'leave',signage:'ask',serviceTax:'added',exitCap:2,minStay:12,keySets:2,parkingBays:0,homeWork:'yes',serviceCharge:'landlord',hours:'any'} as const;
+const common={payEvery:'1',ownerName:'',furnishing:'partly',bills:'tenant',occupants:4,sublet:'no',dutyPayer:'tenant',extra:'',landlordCompany:'',tenantCompany:'',tenantCompanyNo:'',businessUse:'',fitOutWeeks:0,licence:'leave',signage:'ask',serviceTax:'added',exitCap:2,minStay:12,keySets:2,parkingBays:0,homeWork:'yes',serviceCharge:'landlord',hours:'any'} as const;
 export const defaults:Options={...common,repairLimit:150,pets:'ask',smoking:'no',noticeMonths:2,graceDays:7,lateRate:0,visitHours:24,airconMonths:6,guestNights:14,cureDays:14,leave:'agree',renewal:'talk',renewNotice:2,rentRise:10,reinstate:'original',liability:'yes',included:[],addedItems:[],reportDays:14,urgentHours:48,repairDays:14,viewings:2,quiet:'eleven',decorate:'ask',cleaning:'self',transfer:'no'};
 /** Whole months in a period, both days included. */
 export function monthsIn(start:string,last:string){let n=0;while(n<400&&addDays(addMonths(start,n+1),-1)<=last)n++;return n}
@@ -73,6 +74,7 @@ const notice=(n:number)=>`${n} ${n===1?'month’s':'months’'}`;
 export function problems(o:Options,use:Use,months:number):string[]{
  const out:string[]=[];if(use==='business'&&o.businessUse.trim().length<3)out.push('Say what business the tenant will run there.');
  if(!!o.tenantCompany!==!!o.tenantCompanyNo)out.push('Enter both the tenant company’s name and its registration number, or neither.');
+ if(Number(o.payEvery)>1&&Number(o.payEvery)>months)out.push(`Choose a rent payment that covers no more than the ${count(months,'month')} of this tenancy.`);
  if(o.leave!=='agree'&&o.minStay>=months)out.push(`Choose a minimum stay shorter than the ${count(months,'month')} of this tenancy, or let it end early only if both agree.`);return out;
 }
 /**
@@ -93,7 +95,7 @@ export function writeAgreement(f:Facts,o:Options):Body{
    o.licence==='leave'?'If an authority refuses a licence the business needs, and the tenant applied properly, the tenant can end the tenancy with one month’s written notice and pays rent until the last day.':'If an authority refuses a licence, the tenancy continues unless both people agree to end it.']}]),
   {title:'How long',text:[`From ${longDay(f.start)} to ${longDay(f.last)}.`,...(!home&&o.fitOutWeeks?[`The tenant can enter from ${longDay(addDays(f.start,-7*o.fitOutWeeks))} to prepare the premises. No rent is due for that time. The tenant pays for the electricity and water used, and every other rule here already applies.`]:[]),
    ...(long?['This period is longer than three years. In Peninsular Malaysia it needs a lease in Form 15A, registered at the land office. This document alone does not do that. Sabah and Sarawak have their own land laws.']:[])]},
-  {title:'Rent',text:[`${ringgit(f.rent)} each month, due on the ${nth(Number(f.start.slice(8)))}, or on the last day of a shorter month. The rent stays the same for the whole period.`,f.payee?`Pay to the account held by ${f.payee}. The tenant keeps each payment slip.`:'The landlord gives the account details before the first payment. The tenant keeps each payment slip.',
+  {title:'Rent',text:[...(o.payEvery==='1'?[`${ringgit(f.rent)} each month, due on the ${nth(Number(f.start.slice(8)))}, or on the last day of a shorter month. The rent stays the same for the whole period.`]:[`${ringgit(f.rent)} a month, paid ${o.payEvery} months at a time: ${ringgit(f.rent*Number(o.payEvery))} in advance on ${longDay(f.start)}${addMonths(f.start,Number(o.payEvery))>f.last?'':`, then every ${o.payEvery} months`}. A last period that is shorter costs less. The rent stays the same for the whole period.`,'If the tenancy ends early, rent already paid for days after the last day is returned to the tenant, less anything the tenant owes.']),f.payee?`Pay to the account held by ${f.payee}. The tenant keeps each payment slip.`:'The landlord gives the account details before the first payment. The tenant keeps each payment slip.',
    o.lateRate?`Rent is late when it is unpaid ${count(o.graceDays,'day')} after the due date. From then the late amount earns simple interest of ${o.lateRate}% a year until it is paid. Nothing else is charged for being late.`:`Rent is late when it is unpaid ${count(o.graceDays,'day')} after the due date. No charge is added for being late.`,
    ...(home?[]:[o.serviceTax==='added'?'If the law requires the landlord to charge service tax on this rent, it is added at the rate in force, with a tax invoice.':'The rent includes any service tax that the law requires the landlord to charge.'])]},
   {title:'Deposit',text:f.deposit?[`${ringgit(f.deposit.total)} (${plans[f.deposit.plan].name}: ${plans[f.deposit.plan].detail}).`,'The deposit is not rent and cannot pay for the last months. It can cover only unpaid rent, unpaid bills, and damage or cleaning beyond normal wear. The landlord lists each amount with its reason and proof.',
