@@ -16,7 +16,7 @@ export const optionsInput=z.object({
  occupants:slide('occupants'),pets:oneOf(choices.pets),smoking:oneOf(choices.smoking),noticeMonths:slide('noticeMonths'),dutyPayer:oneOf(choices.dutyPayer),extra:z.string().trim().max(3000).default(''),
  graceDays:later('graceDays'),lateRate:later('lateRate'),visitHours:later('visitHours'),airconMonths:later('airconMonths'),guestNights:later('guestNights'),cureDays:later('cureDays'),minStay:later('minStay'),exitCap:later('exitCap'),renewNotice:later('renewNotice'),rentRise:later('rentRise'),fitOutWeeks:later('fitOutWeeks'),
  sublet:pick('sublet'),leave:pick('leave'),renewal:pick('renewal'),licence:pick('licence'),signage:pick('signage'),reinstate:pick('reinstate'),serviceTax:pick('serviceTax'),liability:pick('liability'),
- quiet:pick('quiet'),homeWork:pick('homeWork'),decorate:pick('decorate'),cleaning:pick('cleaning'),transfer:pick('transfer'),serviceCharge:pick('serviceCharge'),hours:pick('hours'),
+ payEvery:z.enum(['1','2','3','6','12']).default('1'),quiet:pick('quiet'),homeWork:pick('homeWork'),decorate:pick('decorate'),cleaning:pick('cleaning'),transfer:pick('transfer'),serviceCharge:pick('serviceCharge'),hours:pick('hours'),
  keySets:later('keySets'),parkingBays:later('parkingBays'),reportDays:later('reportDays'),urgentHours:later('urgentHours'),repairDays:later('repairDays'),viewings:later('viewings'),
  addedItems:z.array(z.string().trim().min(2).max(40)).max(20).default([]).transform(v=>v.filter((x,i)=>v.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i)),
  included:z.array(z.enum([...new Set([...Object.keys(items.home),...Object.keys(items.business)])] as [string,...string[]])).max(12).default([]).transform(v=>[...new Set(v)]),

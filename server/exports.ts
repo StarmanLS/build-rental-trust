@@ -2,7 +2,7 @@ import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
 import {canPrint,wrap} from './agreement-pdf';
 import type {DatabasePort} from './db';
 import {malaysiaToday} from './dates';
-import {ringgit} from './money-rules';
+import {payEveryWords,ringgit} from './money-rules';
 import {rentFor} from './payments';
 import {nameSQL,tenancyFor} from './tenancy-access';
 const day=(s:string)=>new Date(s+'T00:00:00Z').toLocaleDateString('en-GB',{timeZone:'UTC',day:'numeric',month:'short',year:'numeric'});
@@ -23,9 +23,9 @@ export class ExportService{
   const room=(h:number)=>{if(y-h<70){page=doc.addPage([595,842]);y=780}},say=(s:string,o:{bold?:boolean,size?:number,grey?:boolean,gap?:number}={})=>{const size=o.size||10,font=o.bold?bold:normal;for(const l of wrap(safe(s),font,size,483)){room(size+5);page.drawText(l,{x:left,y,size,font,color:o.grey?grey:ink});y-=size+5}y-=o.gap??3};
   const row=(cells:string[],at:number[],head=false)=>{const lines=cells.map((c,i)=>wrap(safe(c),head?bold:normal,9,(at[i+1]??483)-at[i]-8)),h=Math.max(...lines.map(l=>l.length))*12+6;room(h);lines.forEach((ls,i)=>ls.forEach((l,n)=>page.drawText(l,{x:left+at[i],y:y-n*12,size:9,font:head?bold:normal,color:ink})));y-=h;page.drawLine({start:{x:left,y:y+7},end:{x:left+483,y:y+7},thickness:.5,color:rgb(.9,.9,.9)});y-=5};
   const sum=(status:string)=>slips.filter(s=>s.status===status).reduce((n,s)=>n+(s.amount||0),0);
-  say('Rent record',{bold:true,size:22,gap:2});say(t.label,{size:12});say(`Landlord: ${who.landlord}. Tenant: ${who.tenant||'Not joined'}.`);say(`${day(t.start)} to ${day(t.last)}. ${ringgit(t.rent)} each month. Made on ${day(today)}.`,{grey:true,gap:8});if(preview)say('Fictional preview. Not a real record.',{bold:true,gap:8});
+  say('Rent record',{bold:true,size:22,gap:2});say(t.label,{size:12});say(`Landlord: ${who.landlord}. Tenant: ${who.tenant||'Not joined'}.`);say(`${day(t.start)} to ${day(t.last)}. ${ringgit(t.rent)} ${r.every>1?`a month, paid ${payEveryWords[r.every]}`:'each month'}. Made on ${day(today)}.`,{grey:true,gap:8});if(preview)say('Fictional preview. Not a real record.',{bold:true,gap:8});
   say(`Confirmed by the landlord: ${ringgit(sum('received'))}`,{bold:true});say(`On slips that match, not confirmed by the landlord: ${ringgit(sum('matched'))}`,{bold:true});say(`Due now: ${ringgit(r.owed)}`,{bold:true,gap:12});
-  say('Months',{bold:true,size:13,gap:6});const m=[0,120,220,320];row(['Due','Rent','Counted','State'],m,true);for(const x of r.months.filter(x=>x.state!=='upcoming'))row([day(x.due),ringgit(x.amount),ringgit(x.paid),stateName[x.state]+(x.state==='paid'?`, ${day(x.paidOn!)}`:'')],m);y-=10;
+  say(r.every>1?'Rent payments':'Months',{bold:true,size:13,gap:6});const m=[0,150,240,330];row([r.every>1?'Due and covers':'Due','Rent','Counted','State'],m,true);for(const x of r.months.filter(x=>x.state!=='upcoming'))row([r.every>1?`${day(x.due)} to ${day(x.ends)}`:day(x.due),ringgit(x.amount),ringgit(x.paid),stateName[x.state]+(x.state==='paid'?`, ${day(x.paidOn!)}`:'')],m);y-=10;
   say('Payment slips',{bold:true,size:13,gap:6});if(!slips.length)say('None yet.');else{const c=[0,85,165,300];row(['Paid on','Amount','Bank reference','State'],c,true);for(const s of slips)row([s.on?day(s.on):'Not read',s.amount?ringgit(s.amount):'Not read',s.reference||'Not read',slipName[s.status]],c)}
   y-=8;say('A slip shows what was sent. Only the landlord’s bank can show what arrived. Payments made without a slip here are not listed.',{size:8.5,grey:true});
   const pages=doc.getPages();pages.forEach((p,n)=>p.drawText(`Page ${n+1} of ${pages.length}`,{x:left,y:40,size:8,font:normal,color:grey}));return Buffer.from(await doc.save());
@@ -39,7 +39,7 @@ export class ExportService{
  /** Rent days and deadlines for the person’s own calendar app. */
  async calendar(actor:string,tid:string,now=new Date()){
   const t=await tenancyFor(this.db,actor,tid),today=this.today(),r=await rentFor(this.db,t,today),stamp=(await this.db.query("SELECT to_char(a.signed_on+30,'YYYY-MM-DD') by FROM agreements a WHERE a.tenancy_id=$1 AND a.status='signed' AND NOT EXISTS(SELECT 1 FROM stampings s WHERE s.agreement_id=a.id AND s.status='stamped')",[tid])).rows[0]?.by;
-  const days:[string,string,string][]=[];if(!['completed','cancelled'].includes(t.status)){for(const m of r.months)if(m.due>=today&&m.state!=='paid')days.push([`rent-${m.due}`,m.due,`Rent due: ${ringgit(m.amount-m.paid)}`]);if(t.last>=today)days.push(['last-day',t.last,'Last day of the tenancy']);if(stamp&&stamp>=today)days.push(['stamp',stamp,'Last day to stamp the agreement'])}
+  const days:[string,string,string][]=[];if(!['completed','cancelled'].includes(t.status)){for(const m of r.months)if(m.due>=today&&m.state!=='paid')days.push([`rent-${m.due}`,m.due,`Rent due: ${ringgit(m.amount-m.paid)}${r.every>1?`, to ${day(m.ends)}`:''}`]);if(t.last>=today)days.push(['last-day',t.last,'Last day of the tenancy']);if(stamp&&stamp>=today)days.push(['stamp',stamp,'Last day to stamp the agreement'])}
   const made=now.toISOString().replace(/[-:]|\.\d+/g,'');
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rental Trust//EN','CALSCALE:GREGORIAN',...days.flatMap(([id,on,title])=>['BEGIN:VEVENT',`UID:${id}-${tid}@rental-trust`,`DTSTAMP:${made}`,`DTSTART;VALUE=DATE:${on.replace(/-/g,'')}`,`SUMMARY:${text(`${title} (${t.label})`)}`,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Reminder','TRIGGER:-P2D','END:VALARM','END:VEVENT']),'END:VCALENDAR',''].map(fold).join('\r\n');
  }
