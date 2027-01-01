@@ -3,7 +3,7 @@ import sharp from 'sharp';
 import {z} from 'zod';
 import type {DatabasePort,QueryPort} from './db';
 import type {AgreementService} from './agreements';
-import {choices,type Body,type Options} from './agreement-text';
+import {choices,useOf,type Body,type Options} from './agreement-text';
 import {malaysiaToday} from './dates';
 import {DomainError} from './domain';
 import {cleanImage,readOnThisComputer,type SlipReader} from './slip-reader';
@@ -24,10 +24,10 @@ export class StampingService{
  private event(tx:QueryPort,tid:string,actor:string|null,action:string,detail:string){return tx.query('INSERT INTO events(id,tenancy_id,actor_id,action,detail) VALUES($1,$2,$3,$4,$5)',[randomUUID(),tid,actor,action,detail])}
  private async signed(tx:QueryPort,tid:string):Promise<Signed|null>{const a=(await tx.query("SELECT id,body,options,version,to_char(signed_on,'YYYY-MM-DD') signed_on FROM agreements WHERE tenancy_id=$1 AND status='signed'",[tid])).rows[0];return a?{id:a.id,body:JSON.parse(a.body),options:a.options,signedOn:a.signed_on,version:a.version}:null}
  private async row(tx:QueryPort,agreementId:string):Promise<Row|undefined>{return (await tx.query(`SELECT ${columns} FROM stampings WHERE agreement_id=$1`,[agreementId])).rows[0]}
- private estimate(a:Signed,copies:number):Charges{const f=a.body.facts,{duty}=stampDuty(f.rent,f.start,f.last),penalty=latePenalty(duty,a.signedOn,this.today()),c=copies*COPY_MINOR;return {duty,penalty,copies:c,fee:0,total:duty+penalty+c}}
+ private estimate(a:Signed,copies:number):Charges{const f=a.body.facts,{duty}=stampDuty(a.body.average??f.rent,f.start,f.last),penalty=latePenalty(duty,a.signedOn,this.today()),c=copies*COPY_MINOR;return {duty,penalty,copies:c,fee:0,total:duty+penalty+c}}
  async view(actor:string,tid:string){
   const t=await tenancyFor(this.db,actor,tid),a=await this.signed(this.db,tid);if(!a)return {side:t.side,signed:false as const};
-  const f=a.body.facts,s=await this.row(this.db,a.id),calc=stampDuty(f.rent,f.start,f.last);
+  const f=a.body.facts,s=await this.row(this.db,a.id),calc=stampDuty(a.body.average??f.rent,f.start,f.last);
   // MyTax writes dates as day/month/year and needs the names as signed.
   const names=Object.fromEntries((await this.db.query('SELECT side,full_name FROM agreement_signatures WHERE agreement_id=$1',[a.id])).rows.map(r=>[r.side,r.full_name])),dmy=(iso:string)=>iso.split('-').reverse().join('/');
   return {side:t.side,signed:true as const,agreementId:a.id,signedOn:a.signedOn,stampBy:stampBy(a.signedOn),today:this.today(),calc,estimate:this.estimate(a,0),copyMinor:COPY_MINOR,dutyPayer:a.options.dutyPayer,
@@ -35,8 +35,8 @@ export class StampingService{
    form:[
     {part:'General',rows:[['Type of stamping','Permohonan Penyeteman','Sewa / Pajakan'],['Document name','Nama Surat Cara','Perjanjian Sewa'],['Date signed','Tarikh Surat Cara',dmy(a.signedOn)]]},
     {part:'Part A: the people',rows:[['Landlord','Tuan Tanah',f.owner||names.landlord],['Tenant','Penyewa',names.tenant]]},
-    {part:'Part B: rent and term',rows:[['Description','Deskripsi Surat Cara','Perjanjian Sewa / Pajakan - Bayaran Sewa Tetap Dalam Tempoh Penyewaan'],['Start date','Tarikh Mula',dmy(f.start)],['End date','Tarikh Tamat',dmy(f.last)],['Rent each month','Amaun Sewa',(f.rent/100).toFixed(2)]]},
-    {part:'Part C: the home',rows:[['Address','Alamat Harta',f.address],['Type of property','Jenis Harta','Kediaman'],['Building','Jenis Bangunan',f.kind],['Furniture','Perabot',choices.furnishing[a.options.furnishing]]]},
+    {part:'Part B: rent and term',rows:[['Description','Deskripsi Surat Cara','Perjanjian Sewa / Pajakan - Bayaran Sewa Tetap Dalam Tempoh Penyewaan'],['Start date','Tarikh Mula',dmy(f.start)],['End date','Tarikh Tamat',dmy(f.last)],[a.body.average?'Average for each month':'Rent each month','Amaun Sewa',((a.body.average??f.rent)/100).toFixed(2)]]},
+    {part:'Part C: the home',rows:[['Address','Alamat Harta',f.address],['Type of property','Jenis Harta',useOf(f.kind)==='business'?'Komersial':'Kediaman'],['Building','Jenis Bangunan',f.kind],['Furniture','Perabot',choices.furnishing[a.options.furnishing]]]},
    ],
    stamping:s?{...s,agreementId:undefined}:null};
  }

@@ -10,6 +10,7 @@ import {setOptions} from './shims/pglite.js';
 import {BASE,setHandler,Buffer} from './shims/env.js';
 import {tellStory} from '@repo/scripts/demo-story';
 import {addHomes} from '@repo/scripts/demo-homes';
+import {addJobs} from '@repo/scripts/demo-jobs';
 import {roomPhotos} from '@repo/scripts/demo-buildings';
 const identity={mode:'mock',providerId:'test-sign-in',label:'Rental Trust account',issuer:BASE} as IdentityConfig;
 export let db:any;
@@ -86,6 +87,7 @@ export async function start(options:any,photo:(name:string)=>Promise<Uint8Array>
  // Homes to rent, for a copy saved before they were added. Skipped when they are already there.
  const person=async(subject:string)=>(await db.query('SELECT user_id FROM auth_account WHERE account_id=$1',[accountKey(identity,subject)])).rows[0]?.user_id,landlord=await person('demo-landlord'),agent=await person('demo-agency'),tenant=await person('demo-tenant');
  if(landlord&&agent)try{await addHomes(db,{landlord,agent,tenant},picture,roomPhotos)}catch(e){console.error('Homes to rent skipped',e)}
+ if(landlord)try{await addJobs(db,identity,landlord,picture)}catch(e){console.error('Vendor jobs skipped',e)}
  if(fresh)await db.query('DELETE FROM mail');
  mount();setHandler(handle);
 }

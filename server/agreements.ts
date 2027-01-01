@@ -6,6 +6,7 @@ import {choices,defaults,items,monthsIn,problems,ranges,startWith,useOf,writeAgr
 import {malaysiaToday} from './dates';
 import {coverPhoto,DomainError} from './domain';
 import {agreedDates} from './key-dates';
+import {offerStart} from './offer-letters';
 import {legalCheck} from './legal-check';
 import {checkText} from './review-text';
 import {stampBy} from './stamp-duty';
@@ -21,6 +22,7 @@ export const optionsInput=z.object({
  keySets:later('keySets'),parkingBays:later('parkingBays'),reportDays:later('reportDays'),urgentHours:later('urgentHours'),repairDays:later('repairDays'),viewings:later('viewings'),
  addedItems:z.array(z.string().trim().min(2).max(40)).max(20).default([]).transform(v=>v.filter((x,i)=>v.findIndex(y=>y.toLowerCase()===x.toLowerCase())===i)),
  included:z.array(z.enum([...new Set([...Object.keys(items.home),...Object.keys(items.business)])] as [string,...string[]])).max(12).default([]).transform(v=>[...new Set(v)]),
+ rentSteps:z.array(z.number().min(1).max(1e6)).max(9).default([]),chargeAmount:z.number().min(0).max(1e5).default(0),taxCharged:pick('taxCharged'),renovationDeposit:z.number().min(0).max(1e6).default(0),
  landlordCompany:name(100),tenantCompany:name(100),tenantCompanyNo:name(30),businessUse:name(200),
 }).strict();
 const digest=(s:string)=>createHash('sha256').update(s).digest('hex');
@@ -44,14 +46,14 @@ export class AgreementService{
   return {owns:r.claim==='owner',facts:{landlord:r.landlord,tenant:r.tenant,owner:r.claim==='owner'?'':o.ownerName,label:t.label,address:r.address,kind:r.kind,start:t.start,last:t.last,rent:t.rent,payee:r.payee_name||'',deposit:['agreed','held'].includes(r.status)?{plan:r.plan,total:r.total_minor}:null}};
  }
  /** After a renewal, start from the choices in the last period, with the changes both people signed. */
- private async earlier(tid:string):Promise<Options|undefined>{const r=(await this.db.query("SELECT a.options,(SELECT json_agg(c.items ORDER BY c.number) FROM agreement_changes c WHERE c.agreement_id=a.id AND c.status='signed') items FROM renewals r JOIN agreements a ON a.tenancy_id=r.tenancy_id AND a.status='signed' WHERE r.new_tenancy_id=$1",[tid])).rows[0];return r&&Object.assign({},r.options,...(r.items||[]))}
+ private async earlier(tid:string):Promise<Options|undefined>{const r=(await this.db.query("SELECT a.options,(SELECT json_agg(c.items ORDER BY c.number) FROM agreement_changes c WHERE c.agreement_id=a.id AND c.status='signed') items FROM renewals r JOIN agreements a ON a.tenancy_id=r.tenancy_id AND a.status='signed' WHERE r.new_tenancy_id=$1",[tid])).rows[0];return r&&Object.assign({},r.options,...(r.items||[]),{rentSteps:[],renovationDeposit:0,fitOutWeeks:0})}
  private open(t:Tenancy){return ['mutually_confirmed','ending'].includes(t.status)}
  async view(actor:string,tid:string){
   const t=await tenancyFor(this.db,actor,tid),a=(await this.db.query(row,[tid])).rows[0],{facts,owns}=await this.facts(this.db,t,defaults),signatures=a?await this.signatures(this.db,a.id):[];
   // A deposit or account agreed later is not in the sent words, so say so instead of changing them. Only the facts are compared: better wording later does not make an old version wrong.
   const old=a&&JSON.parse(a.body).facts,outdated=!!a&&a.status==='offered'&&Object.keys(old).some(k=>k!=='owner'&&JSON.stringify(old[k])!==JSON.stringify((facts as any)[k]));
-  const months=monthsIn(t.start,t.last),before=a?.options||await this.earlier(tid);
-  return {today:this.today(),keyDates:await agreedDates(this.db,t),side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),aiHelp:!!this.adviser,photoId:(await this.db.query(`SELECT ${coverPhoto} id FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.id=$1`,[tid])).rows[0].id as string|null,needsOwnerName:!owns,facts,use:useOf(facts.kind),months,options:{...defaults,...(before||startWith(1,months))} as Options,
+  const months=monthsIn(t.start,t.last),before=a?.options||await this.earlier(tid),offer=a?null:await offerStart(this.db,tid);
+  return {today:this.today(),keyDates:await agreedDates(this.db,t),side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),aiHelp:!!this.adviser,photoId:(await this.db.query(`SELECT ${coverPhoto} id FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.id=$1`,[tid])).rows[0].id as string|null,needsOwnerName:!owns,facts,use:useOf(facts.kind),months,options:{...defaults,...(before||startWith(1,months)),...offer} as Options,
    agreement:a?{id:a.id,version:a.version,status:a.status,body:JSON.parse(a.body) as Body,sha256:a.sha256,changeNote:a.change_note,signedOn:a.signed_on,stampBy:a.signed_on?stampBy(a.signed_on):null,createdAt:a.created_at,signatures,outdated}:null};
  }
  /** Checks one rule. The fixed check always runs. The AI, when it is switched on, sees only the rule and whether it is for a home or a business. */

@@ -17,15 +17,24 @@ export const ringgit=(minor:number)=>'RM '+(minor/100).toLocaleString('en-MY',{m
 export type SlipLine={amount:number,paidOn:string};
 /** How often rent is paid, in months. The signed agreement decides. */
 export const payEveryWords:Record<number,string>={1:'each month',2:'every 2 months',3:'every 3 months',6:'every 6 months',12:'once a year'};
-export type Month={starts:string,ends:string,due:string,amount:number,paid:number,paidOn:string|null,daysLate:number,state:'paid'|'part'|'overdue'|'due'|'upcoming'};
+export type Month={starts:string,ends:string,due:string,amount:number,paid:number,paidOn:string|null,daysLate:number,parts?:{rent:number,charge:number,tax:number},state:'paid'|'part'|'overdue'|'due'|'upcoming'};
+/** Money terms in the signed agreement: the monthly rent of year 2, 3 and so on, the service charge collected with it, and whether service tax is added. */
+export type MoneyTerms={steps:number[],charge:number,tax:boolean};
+export const noTerms:MoneyTerms={steps:[],charge:0,tax:false};
+/** Service tax on business rent: 8% from 1 July 2025 and 6% from 1 January 2026. Homes are outside it. */
+export const serviceTaxRate=(on:string)=>on>='2026-01-01'?6:on>='2025-07-01'?8:0;
+const rentIn=(month:number,rent:number,steps:number[])=>month<12||!steps.length?rent:steps[Math.min(Math.floor(month/12),steps.length)-1];
+/** The average cost of a whole month, without tax, for stamp duty. */
+export function averageMonthly(start:string,last:string,rent:number,x:MoneyTerms){let n=0,sum=0;while(addMonths(start,n)<=last)sum+=rentIn(n++,rent,x.steps);return Math.round(sum/Math.max(1,n))+x.charge}
 /** One payment for each month, or for each group of months when rent is paid less often. Filled oldest first by the counted payments. A short last month is charged by the day. */
-export function rentMonths(start:string,last:string,rent:number,payments:SlipLine[],today:string,every=1):Month[]{
+export function rentMonths(start:string,last:string,rent:number,payments:SlipLine[],today:string,every=1,x:MoneyTerms=noTerms):Month[]{
  const months:Month[]=[],queue=[...payments].sort((a,b)=>a.paidOn.localeCompare(b.paidOn)).map(p=>({...p}));
  for(let i=0;i<240;i+=every){
-  const starts=addMonths(start,i);if(starts>last)break;let amount=0,ends=starts;
-  for(let k=i;k<i+every;k++){const from=addMonths(start,k),next=addMonths(start,k+1);if(from>last)break;const whole=addDays(next,-1)<=last;ends=whole?addDays(next,-1):last;amount+=whole?rent:Math.round(rent*(daysBetween(from,last)+1)/daysBetween(from,next))}
+  const starts=addMonths(start,i);if(starts>last)break;let ends=starts;const parts={rent:0,charge:0,tax:0};
+  for(let k=i;k<i+every;k++){const from=addMonths(start,k),next=addMonths(start,k+1);if(from>last)break;const whole=addDays(next,-1)<=last;ends=whole?addDays(next,-1):last;const share=(n:number)=>whole?n:Math.round(n*(daysBetween(from,last)+1)/daysBetween(from,next)),cost=share(rentIn(k,rent,x.steps));parts.rent+=cost;parts.charge+=share(x.charge);if(x.tax)parts.tax+=Math.round(cost*serviceTaxRate(from)/100)}
+  const amount=parts.rent+parts.charge+parts.tax;
   let paid=0,paidOn:string|null=null;while(paid<amount&&queue.length){const take=Math.min(amount-paid,queue[0].amount);paid+=take;queue[0].amount-=take;paidOn=queue[0].paidOn;if(!queue[0].amount)queue.shift()}
-  const full=paid>=amount;months.push({starts,ends,due:starts,amount,paid,paidOn:full?paidOn:null,daysLate:full?Math.max(0,daysBetween(starts,paidOn!)):Math.max(0,daysBetween(starts,today)),state:full?'paid':starts<today?paid?'part':'overdue':daysBetween(today,starts)<=DUE_SOON_DAYS?'due':'upcoming'});
+  const full=paid>=amount;months.push({starts,ends,due:starts,amount,...(x.charge||x.tax?{parts}:{}),paid,paidOn:full?paidOn:null,daysLate:full?Math.max(0,daysBetween(starts,paidOn!)):Math.max(0,daysBetween(starts,today)),state:full?'paid':starts<today?paid?'part':'overdue':daysBetween(today,starts)<=DUE_SOON_DAYS?'due':'upcoming'});
  }
  return months;
 }

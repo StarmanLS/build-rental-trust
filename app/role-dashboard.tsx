@@ -1,7 +1,7 @@
 'use client';
 import TopicArt,{tone} from './topic-art';
 
-type Role = 'tenant' | 'landlord' | 'agent';
+type Role = 'tenant' | 'landlord' | 'agent' | 'vendor';
 type RecordRow = Record<string, unknown>;
 type Props = {
   role: Role;

@@ -1,6 +1,7 @@
 'use client';
 import {useState,type FormEvent} from 'react';
 import {repairKinds,urgencies,visitTimes} from '../server/repair-guide';
+import {fromRepair} from '../server/job-kinds';
 import {NoTenancy,PhotoStrip,day,rm,toPicture,usePicked,useRecords,type Props} from './money-panels';
 import Icon from './ui-icon';
 import {Art,KindArt} from './topic-art';
@@ -8,7 +9,8 @@ const state=(x:any,side:string):[string,string]=>({reported:side==='landlord'?['
 const said:Record<string,string>={report:'Reported',offer:'Planned a visit',agree:'Agreed to the visit',change:'Asked for another plan',decline:'Declined',done:'Said it is finished',confirm:'Confirmed it is fixed',not_fixed:'Said it is not fixed',withdraw:'Withdrew the report'};
 const planText=(p:any)=>`${day(p.visitOn)}, ${visitTimes[p.visitTime].toLowerCase()}. The ${p.payer} pays${p.cost===null?'. The price is not known yet':`, about ${rm(p.cost)}`}.`;
 const pictures=async(f:FormData)=>Promise.all((f.getAll('photos') as File[]).filter(x=>x.size).slice(0,3).map(x=>toPicture(x,1400)));
-export default function RepairsPanel(p:Props){
+export type JobDraft={propertyId:string,repairId:string,kind:string,title:string,description:string};
+export default function RepairsPanel(p:Props&{askVendors?:(d:JobDraft)=>void}){
  const {rows,id,pick}=usePicked(p),r=useRecords(id?`/tenancies/${id}/repairs`:null,p.api,p.onChange),d=r.data,[adding,setAdding]=useState(''),[old,setOld]=useState(false);
  if(!rows.length)return <NoTenancy what="Repairs"/>;
  const open=d?.repairs.filter((x:any)=>!['closed','withdrawn'].includes(x.status))||[],past=d?.repairs.filter((x:any)=>['closed','withdrawn'].includes(x.status))||[];
@@ -16,7 +18,7 @@ export default function RepairsPanel(p:Props){
   {!d?r.waiting:<>
    {d.canReport&&(adding===id?<ReportForm busy={r.busy} close={()=>setAdding('')} save={async(f,kind)=>{if(await r.run(async()=>p.api(`/tenancies/${id}/repairs`,{kind,area:f.get('area'),item:f.get('item'),urgency:f.get('urgency'),description:f.get('description'),photos:await pictures(f)}),'Sent. Your landlord can see it now.'))setAdding('')}}/>:open.length>0&&<button className="primary" onClick={()=>setAdding(id)}><Icon name="plus"/>Report a repair</button>)}
    {!open.length&&adding!==id&&<div className="empty-state"><Art name="tools"/><h3>Nothing is waiting to be fixed.</h3><p>{d.starts?`Repairs can be reported from ${day(d.starts)}, when the tenancy starts.`:d.side==='tenant'?'Report a problem with a photo.':'When your tenant reports a problem, it appears here with photos.'}</p>{d.canReport&&<button className="primary" onClick={()=>setAdding(id)}>Report a repair</button>}</div>}
-   {open.map((x:any)=><RepairCard key={x.id} x={x} d={d} r={r} api={p.api}/>)}
+   {open.map((x:any)=><RepairCard key={x.id} x={x} d={d} r={r} api={p.api} ask={p.askVendors&&(()=>p.askVendors!({propertyId:rows.find(t=>t.id===id).property_id,repairId:x.id,kind:fromRepair[x.kind]||'other',title:`${x.area}: ${x.item}`,description:x.description}))}/>)}
    {past.length>0&&<><button className="text-button" aria-expanded={old} onClick={()=>setOld(!old)}>{old?'Hide':'Show'} {past.length} finished {past.length===1?'repair':'repairs'}</button>{old&&past.map((x:any)=><RepairCard key={x.id} x={x} d={d} r={r} api={p.api}/>)}</>}
    <p className="evidence-note"><Icon name="shield"/> In danger, call 999 first.</p>
   </>}</section>;
@@ -32,7 +34,7 @@ function ReportForm({busy,close,save}:{busy:boolean,close:()=>void,save:(f:FormD
    <label>Photos, up to 3<input name="photos" type="file" accept="image/*" multiple required/></label></>}
   <div className="button-pair"><button type="button" className="secondary" onClick={close}>Cancel</button><button className="primary" disabled={busy||!kind}>{busy?'Sending…':'Send report'}</button></div></form>;
 }
-function RepairCard({x,d,r,api}:{x:any,d:any,r:any,api:Props['api']}){
+function RepairCard({x,d,r,api,ask}:{x:any,d:any,r:any,api:Props['api'],ask?:()=>void}){
  const [form,setForm]=useState(''),[text,tone]=state(x,d.side),can=(k:string)=>x.can.includes(k),last=x.steps[x.steps.length-1],plan=['offered','agreed','done'].includes(x.status)&&[...x.steps].reverse().find((s:any)=>s.plan);
  const act=(body:any,done:string)=>r.run(()=>api(`/repairs/${x.id}/act`,body),done).then((ok:boolean)=>{if(ok)setForm('')});
  async function send(e:FormEvent<HTMLFormElement>){e.preventDefault();const f=new FormData(e.currentTarget),note=String(f.get('note')||'');
@@ -48,7 +50,7 @@ function RepairCard({x,d,r,api}:{x:any,d:any,r:any,api:Props['api']}){
   </div>
   {!form&&x.can.length>0&&<div className="button-pair tenancy-actions">
    {can('agree')&&<button className="primary" disabled={r.busy} onClick={()=>act({do:'agree'},'Agreed. The landlord can see it.')}>Agree to this plan</button>}{can('confirm')&&<button className="primary" disabled={r.busy} onClick={()=>act({do:'confirm'},'Good. The repair is finished.')}>Yes, it is fixed</button>}
-   {can('offer')&&<button className={x.status==='reported'?'primary':'secondary'} onClick={()=>setForm('offer')}>{x.status==='reported'?'Plan the repair':'Change the plan'}</button>}{can('done')&&<button className="primary" onClick={()=>setForm('done')}>It is finished</button>}
+   {can('offer')&&<button className={x.status==='reported'?'primary':'secondary'} onClick={()=>setForm('offer')}>{x.status==='reported'?'Plan the repair':'Change the plan'}</button>}{ask&&can('offer')&&<button className="secondary" onClick={ask}>Ask vendors for a price</button>}{can('done')&&<button className="primary" onClick={()=>setForm('done')}>It is finished</button>}
    {can('not_fixed')&&<button className="secondary" onClick={()=>setForm('not_fixed')}>Not yet</button>}{can('change')&&<button className="secondary" onClick={()=>setForm('change')}>Ask for another plan</button>}{can('decline')&&<button className="text-button" onClick={()=>setForm('decline')}>Decline</button>}{can('withdraw')&&<button className="text-button" disabled={r.busy} onClick={()=>act({do:'withdraw'},'Withdrawn.')}>Withdraw</button>}</div>}
   {form&&<form className="repair-form tenancy-actions" onSubmit={send}>
    {form==='offer'&&<><div className="form-row"><label>Visit date<input type="date" name="visitOn" required min={d.today}/></label><label>Time<select name="visitTime">{Object.entries(visitTimes).map(([k,v])=><option key={k} value={k}>{v}</option>)}</select></label></div><div className="form-row"><label>Who pays?<select name="payer"><option value="landlord">Landlord</option><option value="tenant">Tenant</option></select></label><label>Price in RM, if you know it<input type="number" name="cost" min="0" step="0.01" inputMode="decimal"/></label></div>{d.limit!==null&&<p className="muted">{d.limit?`Small repairs up to ${rm(d.limit)} are for the tenant in your signed agreement.`:'In your signed agreement the tenant pays only for damage.'}</p>}</>}
