@@ -23,7 +23,9 @@ Rules from here on:
 
 Icons: Microsoft Fluent Emoji 3D, MIT licence. Typeface: Figtree, Open Font Licence. Both are kept in `public/`, so nothing is loaded from another site.
 
-## Soft colour (chosen by the owner: designs 3 and 1 together)
-- Tasks and key figures get a tint. Records stay white with a thin border.
-- Pink: money to pay. Yellow: dates, repairs, reviews. Blue: papers, photos, messages. Green: homes and settled things.
-- Overdue labels are red-pink, not the same yellow as "Due soon".
+## Sunrise (chosen by the owner, inspired by [Stripe](https://stripe.com/en-my))
+- White cards, one thin blue-grey line, navy words, 8 px corners. One patch of colour on a page: the greeting, or the amount to pay.
+- Rent months use a circle, not a label. The word shows on hover, tap or keyboard focus, and is always there for screen readers.
+- Green [GitHub](https://www.npmjs.com/package/@primer/primitives) `#1f883d` paid: solid on time, an open ring marked "Delayed" when paid after the due date. Red `#c92a42` overdue. Yellow `#f5b82e` due soon or part paid. Pale grey `#e4e7e1` upcoming.
+- The line under each date says the same in words, so colour is never the only sign.
+- Why not red with green: two status colours in one mark read as good and bad at once. [Xero](https://www.xero.com/us/explore/best-invoicing-software/) shows paid as paid, [credit reports](https://www.creditkarma.com/credit/i/how-to-read-a-credit-report) mark lateness with a number, and [Carbon](https://www.carbondesignsystem.com/patterns/status-indicator-pattern) pairs a symbol with the colour.

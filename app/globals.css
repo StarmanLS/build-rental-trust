@@ -229,16 +229,31 @@ textarea{font-family:inherit}.listing-form textarea{font-size:14px;line-height:1
 @media(max-width:640px){.role-page{padding:32px 20px}}
 .page-heading,.page-heading.welcome{display:flex;flex-direction:row;align-items:center;justify-content:space-between}
 
-/* Soft colour: records stay white with a thin border, tasks and key figures get a tint. The colour rule is in topic-art.tsx */
-.tone-pink{--tint:#fdecee}.tone-yellow{--tint:#fdf4df}.tone-blue{--tint:#e8f1fb}.tone-green{--tint:#e8f4ed}
-.role-card[class*=tone-],.dashboard-tile[class*=tone-],.next-steps .next-step-row,.pay-now{background:var(--tint);border-color:transparent}
-.role-card[class*=tone-]{min-height:92px}.role-card[class*=tone-]:hover,.next-steps .next-step-row:hover,.dashboard-tile-action[class*=tone-]:hover{border-color:#222;background:var(--tint)}
-.dashboard-tile[class*=tone-] .dashboard-tile-title,.dashboard-tile[class*=tone-] .dashboard-tile-detail,.next-step-row[class*=tone-] small,.pay-now p,.pay-now .dashboard-tile-title{color:#555}
-.pay-now{border-radius:16px;padding:20px 22px;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between;gap:24px}.pay-now .dashboard-tile{border:0;background:none;padding:0;min-height:0}.pay-now .dashboard-tile strong{font-size:28px}.pay-now .slip-drop{background:none;padding:0;margin:0;gap:24px}
-.home-facts{gap:10px}.home-facts li{border-radius:12px;padding:12px 14px;background:#e8f4ed}.home-facts li:nth-child(4n+1){background:#fdf4df}.home-facts li:nth-child(4n+2){background:#e8f1fb}.home-facts small{color:#555}
-.badge.rose{background:#fce6ea;color:#a01f36}
-@media(max-width:640px){.pay-now{flex-direction:column;align-items:stretch;gap:16px;padding:18px}.pay-now .slip-drop{gap:12px}.role-card[class*=tone-]{min-height:84px}}
-.home-search{background:#e8f1fb;border-color:transparent;box-shadow:none}.record-next,.visit-editor{background:#fdf4df;border-color:transparent}
-.review-summaries .review-summary{background:#fdf4df;border-color:transparent}.review-summaries .review-summary:nth-child(2){background:#e8f4ed}.review-summaries .review-summary:nth-child(3){background:#e8f1fb}.review-summary .count{background:#fff}.review-summary .muted,.record-next p{color:#555}
-@media(max-width:640px){.tenancy-main>.badge{margin-left:43px}.tenancy-main:has(.home-thumb)>.badge{margin-left:0}}
+/* Sunrise: white cards with one thin line, navy words, and one patch of colour on a page (the greeting, or the amount to pay) */
+:root{--ink:#061b31;--muted:#50617a;--line:#e5edf5;--accent:#c8203f;--sunrise:linear-gradient(118deg,#ffd9a0 0%,#ff9a5a 32%,#f4506a 66%,#e23a86 100%)}
+body,h1,h2,h3,h4,strong{color:var(--ink)}h1,h2,h3{font-weight:600}
+.muted,.tenancy-main p,.dashboard-tile-title,.dashboard-tile-detail,.month-list small,.next-step-row small,.home-facts small,.evidence-note,.count{color:var(--muted)}
+.topbar,.workspace-tabs{border-color:var(--line)}.workspace-tabs button{color:var(--muted)}.workspace-tabs button.selected{color:var(--ink);border-bottom-color:var(--accent)}
+.role-card,.dashboard-tile,.tenancy-card,.review-summary,.record-next,.visit-editor,.home-search,.home-cost,.boxed,.document-card,.auth-card,.setup-card,.passport-start,.passport-made,.passport-accept,.way-list button,.modal{border:1px solid var(--line);border-radius:8px}
+.role-card,.dashboard-tile,.review-summary,.record-next,.visit-editor,.home-search{background:#fff;box-shadow:0 3px 6px #17171708}.role-card{min-height:84px}
+.role-card:hover,.dashboard-tile-action:hover{border-color:#a9b8cb;background:#fff;box-shadow:0 3px 6px #17171708}
+.dashboard-tile strong{font-weight:600;letter-spacing:-.4px}
+.next-steps ul{gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#fff;box-shadow:0 15px 35px #32325d12,0 3px 6px #1717170a}
+.next-steps .next-step-row{border:0;box-shadow:0 0 0 1px var(--line);border-radius:0;padding:14px 16px;grid-template-columns:40px 1fr;gap:14px;background:#fff}.next-steps .next-step-row:hover{background:#f8fafd;box-shadow:0 0 0 1px var(--line)}
+.next-step-row strong{font-weight:600}.next-step-row .topic-art{width:40px;height:40px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#fff}.next-step-row:focus-visible{outline-offset:-3px}
+.page-heading.welcome{background:linear-gradient(112deg,#fff 46%,#ffe3bd 58%,#ffa765 72%,#f4506a 90%,#e23a86 100%);border:1px solid var(--line);border-radius:8px;padding:22px 20px}.page-heading.welcome .primary{background:#fff;color:var(--accent)}
+.pay-now{position:relative;display:flex;align-items:center;justify-content:space-between;gap:24px;margin-bottom:14px;padding:38px 42px;border-radius:8px;background:var(--sunrise)}.pay-now:before{content:'';position:absolute;inset:16px;background:#fff;border-radius:8px;box-shadow:0 18px 36px -12px #32325d59}.pay-now>*{position:relative}
+.pay-now .dashboard-tile{border:0;background:none;box-shadow:none;padding:0;min-height:0}.pay-now .dashboard-tile strong{font-size:28px}.pay-now .slip-drop{background:none;padding:0;margin:0;gap:24px}
+.home-facts{gap:0;border:1px solid var(--line);border-radius:8px;overflow:hidden;padding:0}.home-facts li{padding:14px 16px;box-shadow:0 0 0 .5px var(--line)}
+.primary{background:#d92d4a;border-radius:8px;font-weight:600}.secondary{border:1px solid #f3b9c4;color:var(--accent);border-radius:8px}.text-button{color:var(--accent);text-decoration:none;border:0}.text-button:hover{text-decoration:underline}
+select,input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea{border-color:#d8e2ee;color:var(--ink)}
+.count{background:#f6f9fc;border:1px solid var(--line);border-radius:8px}.month-list li{border-color:var(--line)}
+.badge{border:1px solid #d8e2ee;border-radius:8px;padding:3px 8px;background:#f6f9fc;color:var(--muted)}.badge.green{color:#0b6b31;background:#dcf6e5;border-color:#a3e4ba}.badge.amber{color:#8a4b00;background:#fff4de;border-color:#f5d69a}.badge.rose{color:#b3093c;background:#fdeaf0;border-color:#f6bfd1}
 .review-summaries .review-summary h3{margin-top:0}
+@media(max-width:640px){.pay-now{flex-direction:column;align-items:stretch;gap:16px;padding:36px 32px 34px}.pay-now .slip-drop{gap:12px}.pay-now .primary{margin-bottom:0}.tenancy-main>.badge{margin-left:43px}.tenancy-main:has(.home-thumb)>.badge{margin-left:0}}
+
+/* Rent circles: solid green paid, open green ring paid after the due date, red overdue, yellow due soon or part paid, grey upcoming */
+.state-dot{position:relative;width:44px;height:44px;margin:-10px -12px -10px -8px;padding:0;border:0;background:none;display:grid;place-items:center;cursor:default;border-radius:50%}.state-dot:focus-visible{outline:2px solid var(--ink);outline-offset:-8px}
+.state-dot i{width:20px;height:20px;border-radius:50%;background:#e4e7e1;box-shadow:inset 0 0 0 1px #c3c9be}.state-dot.paid i{background:#1f883d;box-shadow:none}.state-dot.paid.late i{background:#fff;box-shadow:inset 0 0 0 4px #1f883d}.state-dot.overdue i{background:#c92a42;box-shadow:none}.state-dot.due i,.state-dot.part i{background:#f5b82e;box-shadow:none}
+.state-dot span{position:absolute;right:6px;bottom:calc(100% - 6px);padding:6px 10px;border-radius:8px;background:var(--ink);color:#fff;font-size:13px;font-weight:500;white-space:nowrap;visibility:hidden;pointer-events:none;z-index:5}.state-dot.open span,.state-dot:focus-visible span{visibility:visible}
+@media(hover:hover){.state-dot:hover span{visibility:visible}}
