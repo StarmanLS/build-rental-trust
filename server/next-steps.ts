@@ -1,7 +1,7 @@
 import type {DatabasePort} from './db';
 import {lapsedSQL,lastDay} from './lifecycle';
 import {clock12,publicTitle} from './listing-guide';
-export type NextStep={kind:'response'|'date'|'news',workspace:'tenant'|'manager',page:string,title:string,detail:string,tenancyId?:string,propertyId?:string,due?:string};
+export type NextStep={kind:'response'|'date'|'news',workspace:'tenant'|'manager'|'vendor',page:string,title:string,detail:string,tenancyId?:string,propertyId?:string,due?:string};
 const START_NOTICE=14,END_NOTICE=60;
 /**
  * What is waiting for this person, worked out by fixed rules from saved records each time the Overview opens.

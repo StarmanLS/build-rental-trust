@@ -1,4 +1,4 @@
-// A shop tenancy through the visible screens: the two people's lists before the first day, the key dates, and the Services page that is not open yet.
+// A shop tenancy through the visible screens: the two people's lists before the first day, and the key dates. Services has its own journey in stage 22.
 // Needs the preview on a disposable PostgreSQL database with sample:demo, then DATABASE_URL=... WIDTH=1280 npx tsx scripts/stage-20-browser.ts
 import {strict as assert} from 'node:assert';
 import {mkdir} from 'node:fs/promises';
@@ -22,6 +22,5 @@ try{
  await T.page.getByLabel(step).click();await T.page.getByText('Marked as done.').waitFor();await shot(T.page,'tenant-list');
  await L.nav.getByRole('button',{name:'Handover',exact:true}).click();await shop(L.page);const row=L.page.locator('.move-list li').filter({hasText:step});await row.getByText(/Tenant · done/).waitFor();assert.ok(await row.getByRole('checkbox').isDisabled());await shot(L.page,'landlord-list');
  await L.nav.getByRole('button',{name:'Agreements',exact:true}).click();const dates=L.page.locator('.date-list');for(const t of ['Tenancy starts','The tenant can end early from here, with notice','Last day, premises put back as they were'])await dates.getByText(t).waitFor();await dates.getByText('Fit-out can start, no rent yet').waitFor();await shot(L.page,'key-dates');
- await L.nav.getByRole('button',{name:/Services/}).click();await L.page.getByRole('heading',{name:'Find someone for the job'}).waitFor();assert.equal(await L.page.locator('main').getByText('Upcoming',{exact:true}).count(),1);assert.equal(await L.page.locator('main button').count(),0,'nothing on the Services page can be pressed');await shot(L.page,'services');
  assert.equal(await T.nav.getByRole('button',{name:/Services/}).count(),0);assert.deepEqual(problems,[]);console.log(`Stage 20 screens passed at ${width}px with ${n} screenshots.`);
 }catch(e){console.error(e,problems);process.exitCode=1}finally{await browser.close()}

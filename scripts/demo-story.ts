@@ -29,6 +29,7 @@ import type {DatabasePort} from '../server/db';
 import {accountKey,type IdentityConfig} from '../server/identity-config';
 import {buildings,roomPhotos} from './demo-buildings';
 import {addHomes} from './demo-homes';
+import {addJobs} from './demo-jobs';
 export type StoryOptions={base:string,photo:(label:string)=>Promise<string>,progress?:(done:number)=>void,names?:[string,string,string],notes?:[string,string,string],emails?:[string,string,string],paper?:string};
 export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,photo,progress=()=>{},names=['Mei','Farid','Bright Homes'],notes=['Demo tenant','Demo landlord','Demo property agency'],emails=['demo-tenant@example.invalid','demo-landlord@example.invalid','demo-agency@example.invalid'],paper='Example document, not real'}:StoryOptions){
  const real=malaysiaToday();let now=real,reading:Partial<Reading>={},count=0;const clock=()=>now;
@@ -114,6 +115,7 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  progress(0.97);
  // Homes to rent, so Mei has places to look at.
  await addHomes(pg,{landlord:farid.id,agent:agency.id,tenant:mei.id},photo,roomPhotos);
+ await addJobs(pg,config,farid.id,photo);
  // 6. Mei shared their Passport with the agency, which opened it once.
  const passports=new PassportService(pg,base),sent=await passports.share(mei as any,{recipient:'Bright Homes',purpose:'Choosing a tenant for a new home',sections:['identity','history','reviews'],days:14});await passports.open(agency.id,sent.id,{token:new URL(sent.link!).hash.slice(1),accept:true});
 }

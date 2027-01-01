@@ -29,6 +29,7 @@ import {JourneyService} from './journey';
 import {MoveListService} from './move-list';
 import {OfferLetterService} from './offer-letters';
 import {DirectDepositService} from './direct-deposits';
+import {JobService} from './jobs';
 import {JudgeService} from './judge';
 import {PaymentService} from './payments';
 import {loadWhatsAppConfig,exampleSlipSVG,WhatsAppGateway,WhatsAppService} from './whatsapp';
@@ -42,7 +43,7 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),moving=new MoveListService(pg),offers=new OfferLetterService(pg),direct=new DirectDepositService(pg),exports=new ExportService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),moving=new MoveListService(pg),jobs=new JobService(pg),offers=new OfferLetterService(pg),direct=new DirectDepositService(pg),exports=new ExportService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
  const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg,malaysiaToday,assistant.advise),favourites=new FavouriteService(pg),homes=new HomeSearchService(pg),visits=new VisitService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
@@ -83,11 +84,20 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(!session.user.emailVerified)throw new DomainError(403,'Confirm your contact email first');
  if(!session.user.email.endsWith('@example.invalid'))throw new DomainError(403,'Use a synthetic @example.invalid account in this preview');
  const user=session.user;
- if(req.path==='/dashboard'&&req.method==='GET'){const [news,money,fixes,asks,side]=await Promise.all([reviews.notices(user.id),journey.notices(user.id),repairs.notices(user.id),passports.notices(user),direct.notices(user.id)]),board=await service.dashboard(user);return res.json({...board,nextSteps:[...fixes.steps,...asks,...board.nextSteps,...side,...money,...news.steps],reviewCounts:news.published,openRepairs:fixes.open,reviewer:await propertyReview.isReviewer(user.id),user})}
+ if(req.path==='/dashboard'&&req.method==='GET'){const [news,money,fixes,asks,side,work]=await Promise.all([reviews.notices(user.id),journey.notices(user.id),repairs.notices(user.id),passports.notices(user),direct.notices(user.id),jobs.notices(user.id)]),board=await service.dashboard(user);return res.json({...board,nextSteps:[...fixes.steps,...asks,...board.nextSteps,...work,...side,...money,...news.steps],reviewCounts:news.published,openRepairs:fixes.open,reviewer:await propertyReview.isReviewer(user.id),user})}
  const picture=(png:Buffer)=>{res.setHeader('Content-Type','image/png');return res.send(png)};
  if(req.path==='/payments'&&req.method==='GET')return res.json(await payments.business(user.id,String(req.query.month||malaysiaToday().slice(0,7))));
  if(req.path==='/agency-deposits'&&req.method==='GET')return res.json(await deposits.agency(user.id));
  if(req.path==='/judge-cases'&&req.method==='GET')return res.json(await judge.queue(user.id));
+ if(req.path==='/jobs'&&req.method==='GET')return res.json(await jobs.posted(user.id));
+ if(req.path==='/jobs'&&req.method==='POST')return res.status(201).json(await jobs.post(user.id,req.body));
+ if(req.path==='/vendor'&&req.method==='GET')return res.json(await jobs.work(user.id));
+ if(req.path==='/vendor'&&req.method==='POST')return res.json(await jobs.saveProfile(user.id,req.body));
+ const jm=req.path.match(/^\/(jobs|job-photos)\/([^/]+)\/(offer|act|picture)$/);
+ if(jm){const [,on,jid,action]=jm,call=req.method+' '+on+'/'+action;
+  if(call==='POST jobs/offer')return res.status(201).json(await jobs.offer(user.id,jid,req.body));
+  if(call==='POST jobs/act')return res.json(await jobs.act(user.id,jid,req.body));
+  if(call==='GET job-photos/picture'){res.setHeader('Content-Type','image/jpeg');return res.send(await jobs.photo(user.id,jid))}}
  const nm=req.path.match(/^\/(tenancies|slips|judge-cases|judge-files|agreements|renewals|agreement-changes)\/([^/]+)\/(agreement|agreement-check|sign|change|pdf|stamping|stamp-record|stamp-quote|stamp-send|stamp-refresh|stamp-practice-pay|stamp-picture|journey|move-list|offer|offer-remove|offer\.pdf|direct-deposits|chat|judge-cases|payments|slips|rent-account|whatsapp-code|whatsapp|example-slip|deposit|deposit-answer|deposit-pay-in|deposit-return|answer|picture|files|response|decision|renewal|agreement-changes)$/);
  if(nm){const [,on,nid,action]=nm,call=req.method+' '+on+'/'+action;
   if(call==='GET tenancies/journey')return res.json(await journey.view(user.id,nid));

@@ -276,3 +276,10 @@ select,input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea{b
 @media(max-width:640px){.offer-form .choice-list{grid-template-columns:1fr}}
 .tenancy-form .choice-list label{margin:0}.offer-form .form-row{align-items:end}
 .cost-parts{display:flex;flex-wrap:wrap;gap:0 12px}.cost-parts span{white-space:nowrap}.earnest-note{margin:14px 0}.invite-letter h3{margin:0 0 14px}
+
+.job-card .kind-chip img{width:30px;height:30px}.job-body{padding:0 25px 18px;font-size:14px;line-height:1.6}.job-body p{margin:0 0 10px}.offer-list{list-style:none;margin:0;padding:0;border-top:1px solid #eee}.offer-list li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:6px 20px;align-items:center;padding:18px 25px;border-bottom:1px solid #eee;font-size:14px}.offer-list li:last-child{border-bottom:0}.offer-list strong{display:block;font-size:16px}.offer-list small{display:block;font-size:13px;color:var(--muted);line-height:1.6}.offer-list .offer-price{font-size:18px;font-weight:600;white-space:nowrap}.services .tenancy-card,.services .boxed{margin-bottom:16px}.services .kind-grid button{min-height:92px}
+.services .repair-form label>small{display:block;font-weight:400;color:var(--muted);margin-top:6px}.services .repair-form>fieldset{border:0;padding:0;margin:0}
+@media(max-width:640px){.job-body,.offer-list li{padding-left:16px;padding-right:16px}.offer-list li{grid-template-columns:1fr auto}.offer-list li button{grid-column:1/-1;justify-self:start}}
+.services .form-row input,.services .form-row select{width:100%;max-width:none}.services .repair-form .form-row label{display:block;width:auto;min-width:0}
+@media(max-width:640px){.job-card .tenancy-main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px}.job-card .tenancy-main>.badge{grid-column:2;justify-self:start;margin:0}}
+.job-body .repair-plan{margin-bottom:12px}
