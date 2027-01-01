@@ -2,6 +2,8 @@
 
 Checkpoint 0009 · 24 November 2026. M1.2B local claimant/reviewer/photo workflows browser verified; production verification and storage remain PARTIAL.
 
+Stages 21 and 22 · 1 January 2027. Letter of offer, yearly rents, service charge and tax lines, direct deposits and vendor jobs built on local data. See `docs/reports/stage-21/REPORT.md`.
+
 Stage 2 · 31 December 2026. Trust gate defects closed and the tenancy lifecycle built, on local synthetic data. MB-10-007 to MB-10-015 moved from NOT STARTED to PARTIAL. See `docs/reports/stage-2/REPORT.md`.
 
 Stage 1 · 31 December 2026. MyDigital ID sign-in works through a local test provider. Seven IDs moved from NOT STARTED to PARTIAL (MB-03-007, MB-07-002, MB-07-005, MB-07-006, MB-08-001, MB-31-001, MB-31-003). Identity verification stays NOT STARTED. See `docs/reports/stage-1/REPORT.md`.

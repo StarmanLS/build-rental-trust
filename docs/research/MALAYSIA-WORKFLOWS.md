@@ -32,12 +32,21 @@ January 2027. Read from web searches, not from the laws themselves. Many Malaysi
 
 - **Key dates** from the signed agreement, also in the calendar download.
 - **Before the first day and before the last day:** one list for both people. A shop and a home get different steps. Each person ticks only their own. A tick is a note, not proof.
-- **Services**, marked Upcoming. Nothing on it can be pressed.
+- **Letter of offer** for shops and offices: main terms, a time to sign, and when the earnest deposit goes back.
+- **Rent that goes up each year** inside one agreement. Stamp duty uses the average yearly rent ([Gurvin & Co](https://www.gurvinlaw.com/tenancy-agreement-stamp-duty-calculator-malaysia/), [FactoryHub](https://www.factoryhub.my/en/blog/how-stamp-duty-is-calculated-malaysia)).
+- **Service charge and service tax** as their own lines on each payment.
+- **Renovation deposit**, kept apart from the security deposit.
+- **Vendor jobs:** a landlord posts work with photos, vendors send private offers, the landlord accepts one. Only that vendor sees the address. Payment goes straight to the vendor.
+
+## To confirm with a lawyer or tax agent
+
+- Whether a letter of offer needs its own stamping.
+- Whether service charge collected by a landlord is itself taxed.
+- The income limits for service tax and e-Invoice.
 
 ## Next, in this order
 
-1. Letter of offer for business premises: main terms, time to sign, and when the earnest deposit goes back.
-2. Rent that steps up on set dates inside one agreement.
-3. Service charge and service tax as separate lines on each payment.
-4. Renovation deposit, kept apart from the security deposit.
-5. Services: post a job from a repair, private offers, one accepted, photos after. Needs vendor checks and a decision on who holds the money.
+1. Checks on a vendor's SSM, CIDB and Energy Commission registration.
+2. Repeat jobs, such as an aircon service every six months.
+3. A share of sales as rent, for shops in malls.
+4. e-Invoice details, once a tax agent confirms who must issue one.
