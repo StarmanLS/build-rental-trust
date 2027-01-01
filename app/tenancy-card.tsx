@@ -3,6 +3,7 @@ import {useState,type FormEvent} from 'react';
 import {HomePicture} from './topic-art';
 import Icon from './ui-icon';
 type Api=(path:string,body?:unknown)=>Promise<any>;
+import OfferLetter,{businessUse} from './offer-letter';
 type Action='terms'|'cancel'|'end_early'|'complete'|'dispute'|'cancel_draft';
 const money=(n:number)=>new Intl.NumberFormat('en-MY',{style:'currency',currency:'MYR',maximumFractionDigits:0}).format(n/100);
 const day=(s:string)=>new Date(s).toLocaleDateString('en-MY',{timeZone:'Asia/Kuala_Lumpur',day:'numeric',month:'short',year:'numeric'});
@@ -19,7 +20,7 @@ const forms:Record<Action,{title:string,text:string,button:string}>={
  dispute:{title:'Record a disagreement',text:'Your account is shown to both of you. The tenancy and everyone’s access stay the same.',button:'Record disagreement'}
 };
 export default function TenancyCard({t,role,userId,busy,api,act,onInvite}:{t:any,role:string,userId:string,busy:boolean,api:Api,act:(fn:()=>Promise<unknown>,success?:string)=>Promise<void>,onInvite:()=>void}){
- const [open,setOpen]=useState<Action|null>(null);
+ const [open,setOpen]=useState<Action|null>(null),[letter,setLetter]=useState(false);
  const manager=role!=='tenant',confirmed=['mutually_confirmed','ending'].includes(t.status),p=t.proposal,shared=['mutually_confirmed','ending','completed'].includes(t.status);
  const actions:[Action,string][]=[];
  if(manager&&t.status==='draft')actions.push(['terms','Edit terms']);
@@ -34,11 +35,13 @@ export default function TenancyCard({t,role,userId,busy,api,act,onInvite}:{t:any
   if(open==='dispute')return send(`/tenancies/${t.id}/disputes`,{reason},'Disagreement recorded.');
   return send(`/tenancies/${t.id}/proposals`,{kind:open,reason,...(open==='end_early'?{endDate:f.get('endDate')}:{})},'Request sent. Awaiting the other person’s response.');
  }
+ const letterButton=(t.offer||manager&&t.status==='draft'&&businessUse(t.kind))?<button className="text-button" aria-expanded={letter} onClick={()=>setLetter(!letter)}>{letter?'Close the letter':t.offer?'Letter of offer':'Write a letter of offer'}</button>:null;
  return <article className="tenancy-card">
   <div className="tenancy-main"><span className="home-thumb"><HomePicture id={t.photo_id} n={0} kind={t.kind} label={t.label}/></span><div><h3>{t.label}</h3><p>{day(t.start_date)} – {day(t.last_date)} · {money(t.rent_minor)} a month</p>{t.agreed_end_date&&<p>Originally to {day(t.end_date)}</p>}{manager&&!shared&&<p>{t.invited_email||'No tenant invited yet'}</p>}</div><span className={'badge '+(tone[t.phase]||'neutral')}>{phaseNames[t.phase]||t.phase}</span></div>
   {p&&<div className="tenancy-request">{p.proposer_id===userId?<><p><strong>Awaiting response.</strong> You asked to {asked[p.kind]}{p.end_date&&<> on {day(p.end_date)}</>}. Nothing changes until the other person answers.</p><button className="text-button" disabled={busy} onClick={()=>send(`/proposals/${p.id}/withdraw`,{},'Request withdrawn.')}>Withdraw request</button></>
    :<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget),decision=((e.nativeEvent as SubmitEvent).submitter as HTMLButtonElement).value;send(`/proposals/${p.id}/respond`,{decision,note:f.get('note')},decision==='accept'?'Your agreement was recorded.':'Declined. The tenancy continues as it was.')}}><p><strong>Your response is needed.</strong> The other person asked to {asked[p.kind]}{p.end_date&&<> on {day(p.end_date)}</>}.</p>{p.reason&&<blockquote>{p.reason}</blockquote>}<label>Note (optional)<input name="note" maxLength={500} disabled={busy}/></label><div className="button-pair"><button className="secondary" value="decline" disabled={busy}>Decline</button><button className="primary" value="accept" disabled={busy}>{p.kind==='complete'?'Confirm it is complete':'Agree'}</button></div><small>Not a legal decision.</small></form>}</div>}
-  {manager&&t.status==='draft'?<div className="tenancy-actions"><button className="secondary" onClick={onInvite}>Invite tenant <Icon name="arrow"/></button></div>:manager&&t.status==='invitation_sent'?<div className="tenancy-actions"><button className="text-button" disabled={busy} onClick={()=>act(()=>api(`/tenancies/${t.id}/revoke`,{}),'Invitation revoked.')}>Revoke invitation</button></div>:null}
+  {manager&&t.status==='draft'?<div className="tenancy-actions"><button className="secondary" onClick={onInvite}>Invite tenant <Icon name="arrow"/></button>{letterButton}</div>:manager&&t.status==='invitation_sent'?<div className="tenancy-actions"><button className="text-button" disabled={busy} onClick={()=>act(()=>api(`/tenancies/${t.id}/revoke`,{}),'Invitation revoked.')}>Revoke invitation</button>{letterButton}</div>:letterButton&&<div className="tenancy-actions">{letterButton}</div>}
+  {letter&&<OfferLetter key={t.version} tid={t.id} api={api} onChange={()=>act(async()=>{})}/>}
   {t.overlap_warning&&<p className="tenancy-note" role="note">These dates overlap a confirmed tenancy on this property. The tenant won’t be able to confirm until the dates change.</p>}
   {t.disputes.map((d:any)=><div className="tenancy-note" key={d.id}><strong>{d.status==='open'?'Open disagreement':'Resolved disagreement'} · {d.opened_by===userId?'recorded by you':'recorded by the other person'}</strong><p>{d.reason}</p>{d.status==='open'&&d.opened_by===userId&&<button className="text-button" disabled={busy} onClick={()=>send(`/disputes/${d.id}/resolve`,{},'Marked as resolved.')}>Mark resolved</button>}</div>)}
   {actions.length>0&&<div className="tenancy-actions">{actions.map(([key,label])=><button key={key} className="text-button" aria-expanded={open===key} disabled={busy} onClick={()=>setOpen(open===key?null:key)}>{open===key?'Close':label}</button>)}</div>}

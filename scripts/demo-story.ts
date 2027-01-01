@@ -4,6 +4,8 @@ import {createHash,randomUUID} from 'node:crypto';
 import sharp from 'sharp';
 import {malaysiaToday} from '../server/dates';
 import {AgreementService} from '../server/agreements';
+import {OfferLetterService} from '../server/offer-letters';
+import {DirectDepositService} from '../server/direct-deposits';
 import {MoveListService} from '../server/move-list';
 import {defaults} from '../server/agreement-text';
 import {StampingService} from '../server/stamping';
@@ -105,8 +107,9 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  await service.respond(mei as any,i4.id,{token:new URL(i4.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t4.id,{payeeName:'Farid Rahman',last4:'4321'});await deposits.propose(farid.id,t4.id,{plan:'2+0.5',agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t4.id,{accept:true,plan:'2+0.5'});await agreement(t4.id,false,[farid],'3');
  await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'apartment',bedrooms:1,bathrooms:1,furnished:'none',balcony:true,yard:false}));
  // 5. A shop, signed and in its fit-out time: a different list and different dates from a home.
- const s5=addDays(real,30),p5=await service.createProperty(farid.id,{label:'Jalan Yau Tet Shin 18',address:'18 Jalan Yau Tet Shin, Ipoh',kind:'Shop lot',role:'owner'});await outside(farid.id,p5.id,'Jalan Yau Tet Shin 18');const t5=await service.createTenancy(farid.id,{propertyId:p5.id,startDate:s5,endDate:addDays(addMonths(s5,36),-1),rent:3200}),i5=await service.invite(farid.id,t5.id,{email:mei.email});
- await service.respond(mei as any,i5.id,{token:new URL(i5.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t5.id,{payeeName:'Farid Rahman',last4:'4321'});await agreement(t5.id,false,[farid,mei],'3',{businessUse:'Bakery and café',fitOutWeeks:4,leave:'tenant',minStay:24,renewal:'option',renewNotice:3});
+ const s5=addDays(real,30),p5=await service.createProperty(farid.id,{label:'Jalan Yau Tet Shin 18',address:'18 Jalan Yau Tet Shin, Ipoh',kind:'Shop lot',role:'owner'});await outside(farid.id,p5.id,'Jalan Yau Tet Shin 18');const t5=await service.createTenancy(farid.id,{propertyId:p5.id,startDate:s5,endDate:addDays(addMonths(s5,36),-1),rent:3200}),offers=new OfferLetterService(pg,clock),direct=new DirectDepositService(pg,clock);await offers.write(farid.id,t5.id,{businessUse:'Bakery and café',fitOutWeeks:4,earnest:3200,signDays:14,plan:'3+1',rentSteps:[3400,3600],reasons:['licence','building','supply','terms'],fullName:'Farid Rahman'});
+ const i5=await service.invite(farid.id,t5.id,{email:mei.email});
+ await service.respond(mei as any,i5.id,{token:new URL(i5.link).hash.slice(1),decision:'accept',offer:{fullName:'Mei Tan',sha256:(await offers.view(farid.id,t5.id)).letter!.sha256}});await pay.saveAccount(farid.id,t5.id,{payeeName:'Farid Rahman',last4:'4321'});await direct.act(mei.id,t5.id,{do:'sent',kind:'earnest',on:clock()});await direct.act(farid.id,t5.id,{do:'received',kind:'earnest'});await agreement(t5.id,false,[farid,mei],'3',{rentSteps:[3400,3600],serviceCharge:'tenant',chargeAmount:250,renovationDeposit:3000,businessUse:'Bakery and café',fitOutWeeks:4,leave:'tenant',minStay:24,renewal:'option',renewNotice:3});await direct.act(mei.id,t5.id,{do:'sent',kind:'renovation',on:clock()});
  const moving=new MoveListService(pg,clock);for(const task of ['plan','papers'])await moving.mark(farid.id,t5.id,{task,done:true});await moving.mark(mei.id,t5.id,{task:'builder',done:true});
  progress(0.97);
  // Homes to rent, so Mei has places to look at.
