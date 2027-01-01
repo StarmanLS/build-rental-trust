@@ -5,6 +5,7 @@ import {agreementPDF,canPrint} from './agreement-pdf';
 import {choices,defaults,items,monthsIn,problems,ranges,startWith,useOf,writeAgreement,type Body,type Facts,type Options,type Slider,type Use} from './agreement-text';
 import {malaysiaToday} from './dates';
 import {coverPhoto,DomainError} from './domain';
+import {agreedDates} from './key-dates';
 import {legalCheck} from './legal-check';
 import {checkText} from './review-text';
 import {stampBy} from './stamp-duty';
@@ -50,7 +51,7 @@ export class AgreementService{
   // A deposit or account agreed later is not in the sent words, so say so instead of changing them. Only the facts are compared: better wording later does not make an old version wrong.
   const old=a&&JSON.parse(a.body).facts,outdated=!!a&&a.status==='offered'&&Object.keys(old).some(k=>k!=='owner'&&JSON.stringify(old[k])!==JSON.stringify((facts as any)[k]));
   const months=monthsIn(t.start,t.last),before=a?.options||await this.earlier(tid);
-  return {side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),aiHelp:!!this.adviser,photoId:(await this.db.query(`SELECT ${coverPhoto} id FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.id=$1`,[tid])).rows[0].id as string|null,needsOwnerName:!owns,facts,use:useOf(facts.kind),months,options:{...defaults,...(before||startWith(1,months))} as Options,
+  return {today:this.today(),keyDates:await agreedDates(this.db,t),side:t.side,label:t.label,canWrite:t.side==='landlord'&&this.open(t)&&a?.status!=='signed',canSign:this.open(t)&&a?.status==='offered'&&!signatures.some(s=>s.side===t.side),aiHelp:!!this.adviser,photoId:(await this.db.query(`SELECT ${coverPhoto} id FROM tenancies t JOIN properties p ON p.id=t.property_id WHERE t.id=$1`,[tid])).rows[0].id as string|null,needsOwnerName:!owns,facts,use:useOf(facts.kind),months,options:{...defaults,...(before||startWith(1,months))} as Options,
    agreement:a?{id:a.id,version:a.version,status:a.status,body:JSON.parse(a.body) as Body,sha256:a.sha256,changeNote:a.change_note,signedOn:a.signed_on,stampBy:a.signed_on?stampBy(a.signed_on):null,createdAt:a.created_at,signatures,outdated}:null};
  }
  /** Checks one rule. The fixed check always runs. The AI, when it is switched on, sees only the rule and whether it is for a home or a business. */

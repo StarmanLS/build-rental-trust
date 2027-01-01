@@ -26,6 +26,7 @@ import {RenewalService} from './renewals';
 import {StampingService} from './stamping';
 import {ESetemAgent,loadStampConfig,readStampWebhook} from './stamp-agent';
 import {JourneyService} from './journey';
+import {MoveListService} from './move-list';
 import {JudgeService} from './judge';
 import {PaymentService} from './payments';
 import {loadWhatsAppConfig,exampleSlipSVG,WhatsAppGateway,WhatsAppService} from './whatsapp';
@@ -39,7 +40,7 @@ import {ZodError} from 'zod';
 // Shared by the local Nest bootstrap and isolated real-HTTP tests.
 export function mountApi(server:express.Express,pg:DatabasePort,auth:ReturnType<typeof createAuth>,baseURL:string,identity:Pick<IdentityConfig,'mode'|'providerId'|'label'>){
  const port=new URL(baseURL).port;
- const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),exports=new ExportService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
+ const service=new RentalService(pg,baseURL),evidence=new EvidenceService(pg),handover=new HandoverService(pg),homeRecord=new HomeRecordService(pg),repairs=new RepairService(pg),moving=new MoveListService(pg),exports=new ExportService(pg),passports=new PassportService(pg,baseURL,{label:identity.label,practice:identity.mode==='mock'}),lifecycle=new LifecycleService(pg),reviews=new ReviewService(pg),propertyReview=new PropertyVerificationService(pg),contactEmail=new ContactEmailService(pg,baseURL);
  const assistant=loadAssistant(process.env),payments=new PaymentService(pg,malaysiaToday,assistant.read),judge=new JudgeService(pg,malaysiaToday,assistant.read,assistant.explain),deposits=new DepositService(pg,judge),journey=new JourneyService(pg),whatsapp=new WhatsAppService(pg,payments),whatsappConfig=loadWhatsAppConfig(process.env),gateway=whatsappConfig&&new WhatsAppGateway(whatsappConfig,whatsapp);
  // The preview has fictional people only, so it always uses the practice agent, even when a real one is set up.
  const practice=identity.mode==='mock',stampConfig=practice?null:loadStampConfig(process.env),agreements=new AgreementService(pg,malaysiaToday,assistant.advise),favourites=new FavouriteService(pg),homes=new HomeSearchService(pg),visits=new VisitService(pg),changes=new AgreementChangeService(pg),renewals=new RenewalService(pg),stamping=new StampingService(pg,agreements,stampConfig&&new ESetemAgent(stampConfig.key),practice);
@@ -85,9 +86,11 @@ server.use('/api/v1',async(req:any,res:any)=>{
  if(req.path==='/payments'&&req.method==='GET')return res.json(await payments.business(user.id,String(req.query.month||malaysiaToday().slice(0,7))));
  if(req.path==='/agency-deposits'&&req.method==='GET')return res.json(await deposits.agency(user.id));
  if(req.path==='/judge-cases'&&req.method==='GET')return res.json(await judge.queue(user.id));
- const nm=req.path.match(/^\/(tenancies|slips|judge-cases|judge-files|agreements|renewals|agreement-changes)\/([^/]+)\/(agreement|agreement-check|sign|change|pdf|stamping|stamp-record|stamp-quote|stamp-send|stamp-refresh|stamp-practice-pay|stamp-picture|journey|chat|judge-cases|payments|slips|rent-account|whatsapp-code|whatsapp|example-slip|deposit|deposit-answer|deposit-pay-in|deposit-return|answer|picture|files|response|decision|renewal|agreement-changes)$/);
+ const nm=req.path.match(/^\/(tenancies|slips|judge-cases|judge-files|agreements|renewals|agreement-changes)\/([^/]+)\/(agreement|agreement-check|sign|change|pdf|stamping|stamp-record|stamp-quote|stamp-send|stamp-refresh|stamp-practice-pay|stamp-picture|journey|move-list|chat|judge-cases|payments|slips|rent-account|whatsapp-code|whatsapp|example-slip|deposit|deposit-answer|deposit-pay-in|deposit-return|answer|picture|files|response|decision|renewal|agreement-changes)$/);
  if(nm){const [,on,nid,action]=nm,call=req.method+' '+on+'/'+action;
   if(call==='GET tenancies/journey')return res.json(await journey.view(user.id,nid));
+  if(call==='GET tenancies/move-list')return res.json(await moving.view(user.id,nid));
+  if(call==='POST tenancies/move-list')return res.json(await moving.mark(user.id,nid,req.body));
   if(call==='GET tenancies/chat')return res.json(await judge.chat(user.id,nid));
   if(call==='POST tenancies/chat')return res.json(await judge.say(user.id,nid,req.body));
   if(call==='POST tenancies/judge-cases')return res.status(201).json(await judge.open(user.id,nid,req.body));
