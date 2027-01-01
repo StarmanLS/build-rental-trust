@@ -283,3 +283,6 @@ select,input:not([type=checkbox]):not([type=radio]):not([type=range]),textarea{b
 .services .form-row input,.services .form-row select{width:100%;max-width:none}.services .repair-form .form-row label{display:block;width:auto;min-width:0}
 @media(max-width:640px){.job-card .tenancy-main{display:grid;grid-template-columns:auto minmax(0,1fr);gap:6px 12px}.job-card .tenancy-main>.badge{grid-column:2;justify-self:start;margin:0}}
 .job-body .repair-plan{margin-bottom:12px}
+
+.papers{font-size:13px;margin-top:6px}.papers summary{cursor:pointer;color:var(--muted);min-height:28px;display:list-item}.offer-list .papers ul{list-style:none;margin:4px 0 0;padding:0}.offer-list .papers li{display:block;padding:8px 0;border:0;border-top:1px solid #eee;font-size:13px;line-height:1.6}.offer-list .papers li strong{display:inline;font-size:13px}.paper-look{display:flex;flex-wrap:wrap;gap:2px 16px}.paper-look .text-button{font-size:13px}.offer-list .paper-gap{color:#8a5300;font-weight:600}
+.repeat-pick{display:inline-flex;align-items:center;gap:8px;font-size:14px}.repeat-pick select{width:auto;margin:0}

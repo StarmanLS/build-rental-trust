@@ -17,6 +17,8 @@ const parts:[string,string][]=[
  ['Letters of offer',`SELECT p.label home,x.body::jsonb->'clauses' letter,x.status,x.author_name landlord_signed,x.accepted_name tenant_signed,${day('x.sign_by')} sign_agreement_by FROM offer_letters x ${home} WHERE x.author_id=$1 OR x.accepted_by=$1 ORDER BY x.created_at`],
  ['Money paid straight to the landlord',`SELECT p.label home,x.kind,x.amount_minor,x.status,${day('x.sent_on')} sent_on,${day('x.returned_on')} returned_on,x.kept_minor,x.reason FROM direct_deposits x ${home} WHERE ${mine} ORDER BY x.created_at`],
  ['Your vendor details','SELECT business,kinds,about,company_no,licence_no FROM vendors WHERE user_id=$1'],
+ ['Registrations you stated',`SELECT kind,number,${day('expires_on')} expires_on FROM vendor_papers WHERE vendor_id=$1`],
+ ['Registers you looked up',`SELECT v.business,l.kind,l.number,l.found,${day('l.looked_on')} looked_on FROM vendor_lookups l JOIN vendors v ON v.user_id=l.vendor_id WHERE l.landlord_id=$1`],
  ['Jobs you posted',`SELECT p.label home,j.kind,j.title,j.description,j.status,${day('j.wanted_by')} wanted_by,${day('j.paid_on')} paid_on FROM jobs j JOIN properties p ON p.id=j.property_id WHERE j.owner_id=$1 ORDER BY j.created_at`],
  ['Offers you sent',`SELECT j.title,o.price_minor,${day('o.start_on')} start_on,o.note,o.status FROM job_offers o JOIN jobs j ON j.id=o.job_id WHERE o.vendor_id=$1 ORDER BY o.created_at`],
  ['Messages you wrote',`SELECT p.label home,x.body message,x.created_at sent FROM chat_messages x ${home} WHERE x.author_id=$1 ORDER BY x.created_at`],
