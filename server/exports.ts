@@ -2,6 +2,7 @@ import {PDFDocument,StandardFonts,rgb} from 'pdf-lib';
 import {canPrint,wrap} from './agreement-pdf';
 import type {DatabasePort} from './db';
 import {malaysiaToday} from './dates';
+import {agreedDates} from './key-dates';
 import {payEveryWords,ringgit} from './money-rules';
 import {rentFor} from './payments';
 import {nameSQL,tenancyFor} from './tenancy-access';
@@ -38,8 +39,8 @@ export class ExportService{
  }
  /** Rent days and deadlines for the person’s own calendar app. */
  async calendar(actor:string,tid:string,now=new Date()){
-  const t=await tenancyFor(this.db,actor,tid),today=this.today(),r=await rentFor(this.db,t,today),stamp=(await this.db.query("SELECT to_char(a.signed_on+30,'YYYY-MM-DD') by FROM agreements a WHERE a.tenancy_id=$1 AND a.status='signed' AND NOT EXISTS(SELECT 1 FROM stampings s WHERE s.agreement_id=a.id AND s.status='stamped')",[tid])).rows[0]?.by;
-  const days:[string,string,string][]=[];if(!['completed','cancelled'].includes(t.status)){for(const m of r.months)if(m.due>=today&&m.state!=='paid')days.push([`rent-${m.due}`,m.due,`Rent due: ${ringgit(m.amount-m.paid)}${r.every>1?`, to ${day(m.ends)}`:''}`]);if(t.last>=today)days.push(['last-day',t.last,'Last day of the tenancy']);if(stamp&&stamp>=today)days.push(['stamp',stamp,'Last day to stamp the agreement'])}
+  const t=await tenancyFor(this.db,actor,tid),today=this.today(),r=await rentFor(this.db,t,today),agreed=await agreedDates(this.db,t);
+  const days:[string,string,string][]=[];if(!['completed','cancelled'].includes(t.status)){for(const m of r.months)if(m.due>=today&&m.state!=='paid')days.push([`rent-${m.due}`,m.due,`Rent due: ${ringgit(m.amount-m.paid)}${r.every>1?`, to ${day(m.ends)}`:''}`]);for(const d of agreed.length?agreed:[{key:'last',on:t.last,title:'Last day of the tenancy'}])if(d.on>=today)days.push([d.key==='last'?'last-day':d.key,d.on,d.title])}
   const made=now.toISOString().replace(/[-:]|\.\d+/g,'');
   return ['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Rental Trust//EN','CALSCALE:GREGORIAN',...days.flatMap(([id,on,title])=>['BEGIN:VEVENT',`UID:${id}-${tid}@rental-trust`,`DTSTAMP:${made}`,`DTSTART;VALUE=DATE:${on.replace(/-/g,'')}`,`SUMMARY:${text(`${title} (${t.label})`)}`,'TRANSP:TRANSPARENT','BEGIN:VALARM','ACTION:DISPLAY','DESCRIPTION:Reminder','TRIGGER:-P2D','END:VALARM','END:VEVENT']),'END:VCALENDAR',''].map(fold).join('\r\n');
  }

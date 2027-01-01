@@ -4,6 +4,7 @@ import {createHash,randomUUID} from 'node:crypto';
 import sharp from 'sharp';
 import {malaysiaToday} from '../server/dates';
 import {AgreementService} from '../server/agreements';
+import {MoveListService} from '../server/move-list';
 import {defaults} from '../server/agreement-text';
 import {StampingService} from '../server/stamping';
 import {DepositService} from '../server/deposits';
@@ -45,8 +46,8 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
   await deposits.propose(farid.id,t.id,{plan,agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t.id,{accept:true,plan});await deposits.payIn(mei.id,t.id);await agreement(t.id,true,[farid,mei],payEvery);return t.id as string;
  }
  // Written by Farid, signed by both, then stamped by the practice agent unless it is left for the demo.
- async function agreement(tid:string,stamped:boolean,signers=[farid,mei],payEvery:'1'|'3'='1'){
-  await agreements.write(farid.id,tid,{...defaults,payEvery});const a=(await agreements.view(farid.id,tid)).agreement!;for(const p of signers)await agreements.sign(p.id,a.id,{fullName:p===farid?'Farid Rahman':'Mei Tan',sha256:a.sha256,agree:true});
+ async function agreement(tid:string,stamped:boolean,signers=[farid,mei],payEvery:'1'|'3'='1',more={}){
+  await agreements.write(farid.id,tid,{...defaults,payEvery,...more});const a=(await agreements.view(farid.id,tid)).agreement!;for(const p of signers)await agreements.sign(p.id,a.id,{fullName:p===farid?'Farid Rahman':'Mei Tan',sha256:a.sha256,agree:true});
   if(stamped){await stamping.send(mei as any,tid,{copies:1,agree:true});await stamping.practicePay(mei.id,tid);await stamping.refresh(mei.id,tid)}
  }
  // A photo record with drawn pictures. The dates are those of the story, so move-in and move-out are a year apart.
@@ -103,9 +104,13 @@ export async function tellStory(pg:DatabasePort,config:IdentityConfig,{base,phot
  now=real;const s4=addDays(real,14),p4=await service.createProperty(farid.id,{label:'Orion Condominium 21-3',address:'Orion Condominium, Kuala Lumpur',kind:'Condominium',role:'owner'});await outside(farid.id,p4.id,'Orion Condominium 21-3');const t4=await service.createTenancy(farid.id,{propertyId:p4.id,startDate:s4,endDate:addDays(addMonths(s4,24),-1),rent:1400}),i4=await service.invite(farid.id,t4.id,{email:mei.email});
  await service.respond(mei as any,i4.id,{token:new URL(i4.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t4.id,{payeeName:'Farid Rahman',last4:'4321'});await deposits.propose(farid.id,t4.id,{plan:'2+0.5',agencyName:'Bright Homes',agencyEmail:agency.email});await deposits.respond(mei.id,t4.id,{accept:true,plan:'2+0.5'});await agreement(t4.id,false,[farid],'3');
  await record(t4.id,farid,'move_in',real,{'Living room: walls and ceiling':['good','Painted last week'],'Gate keys and remotes':['1','One remote']},false,homeTemplate({type:'apartment',bedrooms:1,bathrooms:1,furnished:'none',balcony:true,yard:false}));
+ // 5. A shop, signed and in its fit-out time: a different list and different dates from a home.
+ const s5=addDays(real,24),p5=await service.createProperty(farid.id,{label:'Jalan Yau Tet Shin 18',address:'18 Jalan Yau Tet Shin, Ipoh',kind:'Shop lot',role:'owner'});await outside(farid.id,p5.id,'Jalan Yau Tet Shin 18');const t5=await service.createTenancy(farid.id,{propertyId:p5.id,startDate:s5,endDate:addDays(addMonths(s5,36),-1),rent:3200}),i5=await service.invite(farid.id,t5.id,{email:mei.email});
+ await service.respond(mei as any,i5.id,{token:new URL(i5.link).hash.slice(1),decision:'accept'});await pay.saveAccount(farid.id,t5.id,{payeeName:'Farid Rahman',last4:'4321'});await agreement(t5.id,false,[farid,mei],'3',{businessUse:'Bakery and café',fitOutWeeks:4,leave:'tenant',minStay:24,renewal:'option',renewNotice:3});
+ const moving=new MoveListService(pg,clock);for(const task of ['plan','papers'])await moving.mark(farid.id,t5.id,{task,done:true});await moving.mark(mei.id,t5.id,{task:'builder',done:true});
  progress(0.97);
  // Homes to rent, so Mei has places to look at.
  await addHomes(pg,{landlord:farid.id,agent:agency.id,tenant:mei.id},photo,roomPhotos);
- // 5. Mei shared their Passport with the agency, which opened it once.
+ // 6. Mei shared their Passport with the agency, which opened it once.
  const passports=new PassportService(pg,base),sent=await passports.share(mei as any,{recipient:'Bright Homes',purpose:'Choosing a tenant for a new home',sections:['identity','history','reviews'],days:14});await passports.open(agency.id,sent.id,{token:new URL(sent.link!).hash.slice(1),accept:true});
 }

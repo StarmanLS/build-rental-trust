@@ -4,6 +4,7 @@ import {EXTRA,choices,type Options} from '../server/agreement-text';
 import {NoTenancy,day,rm,toPicture,usePicked,useRecords,type Props} from './money-panels';
 import AgreementWriter from './agreement-writer';
 import {LegalNotes} from './agreement-own';
+import {daysBetween} from '../server/money-rules';
 import Icon from './ui-icon';
 import {Art} from './topic-art';
 const stamp=(s:string)=>s.replace(/^(\d{4}-\d{2}-\d{2}) (.*)$/,(_,d,t)=>`${day(d)}, ${t}`);
@@ -31,9 +32,17 @@ export default function AgreementPanel(p:Props){
     <div className="tenancy-actions"><a className="text-button" href={`/api/v1/agreements/${a.id}/pdf`}>Download PDF</a>{d.side==='tenant'&&d.canSign&&!a.changeNote&&!asking&&<button className="text-button" onClick={()=>setAsking(true)}>Ask for a change</button>}{d.canWrite&&<button className="text-button" onClick={()=>setWriting(id)}>{mine||a.signatures.length?'Write a new version (removes signatures)':'Change it'}</button>}</div>
    </article>}
    <p className="evidence-note"><Icon name="shield"/> Not yet checked by a Malaysian lawyer.</p>
+   {d.keyDates.length>0&&<KeyDates rows={d.keyDates} today={d.today}/>}
    {a?.status==='signed'&&<Changes key={'c'+a.id} tid={id} api={p.api} onChange={p.onChange}/>}
    {a?.status==='signed'&&<Stamping key={a.id} tid={id} api={p.api} onChange={p.onChange}/>}
   </>}<Renewal key={'r'+id} tid={id} api={p.api} onChange={p.onChange} setTid={p.setTid}/></section>;
+}
+const dateArt:Record<string,string>={fitout:'bricks',start:'key',report:'camera',stamp:'agreement',leave:'door',renew:'calendar',viewings:'search',last:'luggage'};
+const away=(on:string,today:string)=>{const n=daysBetween(today,on);return n===0?'Today':n===1?'Tomorrow':n>=730?`In ${Math.floor(n/365)} years`:n>=60?`In ${Math.floor(n/30.4)} months`:n>0?`In ${n} days`:'Past'};
+/** What both people agreed, as dates. Past dates stay folded away. */
+function KeyDates({rows,today}:{rows:any[],today:string}){
+ const [all,setAll]=useState(false),next=rows.filter(x=>x.on>=today),past=rows.length-next.length;
+ return <div className="stamping"><h2>Key dates</h2><ul className="month-list date-list">{(all?rows:next).map(x=><li key={x.key} className={x.on<today?'past':''}><span className="record-icon"><Art name={dateArt[x.key]}/></span><span><strong>{x.title}</strong><small>{day(x.on)}</small></span><span>{away(x.on,today)}</span></li>)}</ul>{past>0&&<button className="text-button" aria-expanded={all} onClick={()=>setAll(!all)}>{all?'Hide':'Show'} {past} past {past===1?'date':'dates'}</button>}</div>;
 }
 const states:Record<string,[string,string]>={sending:['Not sent yet','amber'],awaiting_payment:['Waiting for payment','amber'],processing:['Being stamped','amber'],needs_action:['The agent needs something','amber'],stamped:['Stamped','green'],cancelled:['Cancelled','neutral']};
 function Stamping({tid,api,onChange}:{tid:string,api:Props['api'],onChange:()=>void}){

@@ -4,6 +4,7 @@ import {KEYS,METERS,difference,furnishing,homeTypes,placeOf,sameItem} from '../s
 import {NoTenancy,PhotoStrip,day,toPicture,usePicked,useRecords,type Props} from './money-panels';
 import Icon from './ui-icon';
 import {Art} from './topic-art';
+import MoveList from './move-list';
 const conditions:Record<string,string>={good:'Good',wear:'Worn',damaged:'Damaged'},names:Record<string,string>={...conditions,not_checked:'Not checked'};
 const show=(i:any)=>i.kind==='condition'?names[i.condition]:i.kind==='keys'?`${i.quantity??0}`:`${i.reading} ${i.unit}`;
 const title=(phase:string)=>phase==='move_in'?'Move-in record':'Move-out record',message=(e:unknown)=>e instanceof Error?e.message:'Please try again';
@@ -15,7 +16,7 @@ export default function HandoverPanel(p:Props){
  const moveIn=d?.records.find((x:any)=>x.phase==='move_in'&&x.newest),moveOut=d?.records.find((x:any)=>x.phase==='move_out'&&x.newest),toAnswer=moveIn&&!moveIn.mine&&!moveIn.lockedAt&&moveIn.items.some((i:any)=>!i.answers.length),nearEnd=d&&(d.status!=='mutually_confirmed'||d.today>=d.last);
  return <section className="records-section money home-record">
   
-  <div className="section-heading"><h2>Home record</h2>{pick}</div>{r.messages}
+  <div className="section-heading"><h2>{d?.business?'Premises record':'Home record'}</h2>{pick}</div>{id&&<MoveList key={id} tid={id} api={p.api} onChange={p.onChange}/>}{r.messages}
   {!d?r.waiting:<>
    {d.preparing.length>0&&<p className="tenancy-note boxed-note">The other person is preparing the {d.preparing.join(' and ')} record. You will see it when they send it.</p>}
    {d.draft?<Draft key={d.draft.id} d={d.draft} api={p.api} r={r}/>:starting===id?<HomeForm business={d.business} busy={r.busy} close={()=>setStarting('')} save={home=>start({phase:'move_in',home},'Your list is ready. Start with the first area.')}/>:<>
